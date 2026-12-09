@@ -40,11 +40,11 @@ Centralizar en una sola aplicación los reportes de fallas de cómputo, red y so
 
 ## 3. Requisitos
 
-- Node.js 22 LTS (incluye npm).
+- Node.js 22 LTS o superior (incluye npm). Probado con Node.js 22 y 24.
 - Git.
 - Una de estas dos opciones para MongoDB:
-  - **Docker Desktop** (recomendado): levanta MongoDB y PostgreSQL sin instalarlos.
-  - MongoDB 7 instalado localmente.
+  - **MongoDB Community Server 7 o superior instalado localmente** (no requiere Docker).
+  - **Docker Desktop**: levanta MongoDB y PostgreSQL en contenedores.
 
 ## 4. Instalación
 
@@ -66,6 +66,8 @@ El repositorio incluye dos plantillas. Ninguna contiene contraseñas reales.
 cp .env.example .env
 cp backend/.env.example backend/.env
 ```
+
+Si ejecuta el proyecto **sin Docker**, solo necesita `backend/.env` (vea la opción B del apartado 5); el `.env` de la raíz no se usa.
 
 Después de copiarlos, cambie `JWT_SECRET` y las contraseñas. **La contraseña de MongoDB en `backend/.env` (dentro de `MONGO_URI`) debe ser la misma que `MONGO_PASSWORD` en el `.env` de la raíz.**
 
@@ -99,15 +101,49 @@ npm install
 npm run seed
 ```
 
-### Opción B: con MongoDB instalado localmente
+### Opción B: con MongoDB instalado localmente (sin Docker)
 
-En `backend/.env`, cambie `MONGO_URI` por `mongodb://localhost:27017/pcdigital_helpdesk` y ejecute:
+**1. Encender MongoDB.** En una terminal que debe quedar abierta mientras se usa el sistema:
+
+```bash
+mkdir -p ~/data/db
+mongod --dbpath ~/data/db
+```
+
+Si MongoDB se instaló como servicio (por ejemplo, con Homebrew en macOS o con el instalador de Windows), basta con iniciar el servicio. Para comprobar que responde:
+
+```bash
+mongosh --eval "db.runCommand({ ping: 1 })"   # debe mostrar { ok: 1 }
+```
+
+**2. Crear `backend/.env`.** Una instalación local de MongoDB no tiene autenticación por defecto, por lo que la cadena de conexión no lleva usuario ni contraseña. `PG_URI` se deja vacía porque solo la usa la comparativa con PostgreSQL.
+
+```env
+PORT=4000
+JWT_SECRET=una_clave_larga_para_pruebas
+MONGO_URI=mongodb://localhost:27017/pcdigital_helpdesk
+PG_URI=
+```
+
+**3. Instalar dependencias y cargar los datos de prueba:**
 
 ```bash
 cd backend
 npm install
-npm run seed
+npm run seed      # debe terminar con "Seed completado con exito"
 ```
+
+Para consultar los datos se puede usar MongoDB Compass (conexión `mongodb://localhost:27017`, base `pcdigital_helpdesk`) o `mongosh pcdigital_helpdesk`.
+
+### Problemas frecuentes
+
+| Mensaje | Causa | Solución |
+|---|---|---|
+| `ECONNREFUSED 127.0.0.1:27017` | MongoDB no está encendido | Inicie `mongod` (paso 1) |
+| `Authentication failed` | `MONGO_URI` incluye usuario y contraseña, pero MongoDB local no usa autenticación | Use `mongodb://localhost:27017/pcdigital_helpdesk` |
+| `No se encontró la variable de entorno MONGO_URI` | No existe `backend/.env` o el comando se ejecutó fuera de `backend` | Cree el archivo y ejecute los comandos dentro de `backend` |
+| `EADDRINUSE` en el puerto 4000 o 5173 | El puerto ya está en uso | Cierre la otra ejecución o cambie `PORT` |
+| "Failed to fetch" al iniciar sesión | La API no está encendida | Ejecute `npm run dev` en `backend` |
 
 ### Cuentas de prueba
 
