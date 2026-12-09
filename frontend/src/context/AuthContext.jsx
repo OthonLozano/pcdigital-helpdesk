@@ -1,6 +1,6 @@
 ﻿// othon
 // Contexto global de autenticación para conservar el token JWT y los datos del usuario en la SPA.
-import { createContext, useContext, useState } from 'react';
+import { createContext, useContext, useEffect, useState } from 'react';
 import { apiFetch } from '../api/client';
 
 const AuthContext = createContext(null);
@@ -40,6 +40,17 @@ export function AuthProvider({ children }) {
     localStorage.removeItem('pcd_usuario');
     setUsuario(null);
   };
+
+  // Escucha el aviso que emite api/client.js al recibir 401: cierra la sesión y deja un
+  // mensaje para mostrarlo en la pantalla de inicio de sesión.
+  useEffect(() => {
+    const manejarSesionExpirada = (evento) => {
+      sessionStorage.setItem('pcd_aviso_sesion', evento.detail);
+      cerrarSesion();
+    };
+    window.addEventListener('pcd:sesion-expirada', manejarSesionExpirada);
+    return () => window.removeEventListener('pcd:sesion-expirada', manejarSesionExpirada);
+  }, []);
 
   return (
     <AuthContext.Provider value={{ usuario, iniciarSesion, registrar, cerrarSesion }}>

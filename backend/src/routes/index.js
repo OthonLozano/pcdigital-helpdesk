@@ -1,9 +1,9 @@
 ﻿// Carlos
 // Enrutador principal de la API REST con proteccion de sesion y roles por endpoint.
 const express = require('express');
-const { autenticar, requerirRol } = require('../middlewares/auth');
+const { requerirRol } = require('../middlewares/auth');
 
-function crearRutas({ authController, ticketController, activoController, catalogoController }) {
+function crearRutas({ autenticar, authController, ticketController, activoController, catalogoController }) {
   const router = express.Router();
 
   router.get('/health', (req, res) => {

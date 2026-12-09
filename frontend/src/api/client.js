@@ -20,6 +20,16 @@ export async function apiFetch(ruta, opciones = {}) {
 
   const datos = await respuesta.json().catch(() => ({}));
 
+  // Si había sesión y el servidor responde 401 (token vencido o cuenta desactivada),
+  // se avisa a AuthContext para cerrar la sesión y regresar al inicio de sesión.
+  if (respuesta.status === 401 && token) {
+    window.dispatchEvent(
+      new CustomEvent('pcd:sesion-expirada', {
+        detail: datos.error || 'Tu sesión expiró. Inicia sesión de nuevo.'
+      })
+    );
+  }
+
   if (!respuesta.ok) {
     const error = new Error(datos.error || 'Ocurrió un error al comunicarse con el servidor.');
     error.status = respuesta.status;
