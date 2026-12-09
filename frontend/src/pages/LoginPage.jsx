@@ -14,7 +14,12 @@ export default function LoginPage() {
   const [nombre, setNombre] = useState('');
   const [apellidos, setApellidos] = useState('');
   const [departamento, setDepartamento] = useState('');
-  const [error, setError] = useState('');
+  // Muestra una sola vez el motivo del cierre automático de sesión (401), si lo hubo.
+  const [error, setError] = useState(() => {
+    const aviso = sessionStorage.getItem('pcd_aviso_sesion');
+    if (aviso) sessionStorage.removeItem('pcd_aviso_sesion');
+    return aviso || '';
+  });
   const [cargando, setCargando] = useState(false);
 
   const manejarEnvio = async (e) => {

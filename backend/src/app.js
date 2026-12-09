@@ -18,6 +18,7 @@ const crearTicketController = require('./controllers/ticketController');
 const crearActivoController = require('./controllers/activoController');
 const crearCatalogoController = require('./controllers/catalogoController');
 const crearRutas = require('./routes');
+const { crearAutenticar } = require('./middlewares/auth');
 const { notFoundHandler, errorHandler } = require('./middlewares/errorHandler');
 
 function crearApp(dependenciasPersonalizadas = {}) {
@@ -38,6 +39,7 @@ function crearApp(dependenciasPersonalizadas = {}) {
   const catalogoService = new CatalogoService({ categoriaRepo, usuarioRepo });
 
   const rutas = crearRutas({
+    autenticar: crearAutenticar({ usuarioRepo }),
     authController: crearAuthController(authService),
     ticketController: crearTicketController(ticketService),
     activoController: crearActivoController(activoService),
