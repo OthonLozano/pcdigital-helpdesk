@@ -1,0 +1,61 @@
+# raulhh
+# Orquestacion completa del sistema usando variables desde .env; evita exponer secretos en Git.
+services:
+  # othon
+  # Base de datos principal en MongoDB con persistencia en volumen de Docker.
+  mongodb:
+    image: mongo:7
+    container_name: pcdigital_mongo
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_USER}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD}
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+
+  # othon
+  # Base de datos relacional en PostgreSQL para la comparativa acotada con Sequelize.
+  postgres:
+    image: postgres:16-alpine
+    container_name: pcdigital_pg
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${PG_USER}
+      POSTGRES_PASSWORD: ${PG_PASSWORD}
+      POSTGRES_DB: ${PG_DB}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+
+  backend:
+    build: ./backend
+    container_name: pcdigital_backend
+    restart: unless-stopped
+    depends_on:
+      - mongodb
+    environment:
+      PORT: ${PORT:-4000}
+      JWT_SECRET: ${JWT_SECRET}
+      MONGO_URI: mongodb://${MONGO_USER}:${MONGO_PASSWORD}@mongodb:27017/${MONGO_DB}?authSource=admin
+      PG_URI: postgresql://${PG_USER}:${PG_PASSWORD}@postgres:5432/${PG_DB}
+    ports:
+      - "4000:4000"
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: ${VITE_API_URL:-/api}
+    container_name: pcdigital_frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "8080:80"
+
+volumes:
+  mongo_data:
+  pg_data:
