@@ -112,6 +112,11 @@ function crearEntornoPrueba() {
     }
   };
 
+  activoRepo.eliminarPorId = async (id) => {
+    const i = estado.activos.findIndex((x) => String(x._id) === String(id));
+    return i >= 0 ? estado.activos.splice(i, 1)[0] : null;
+  };
+
   const ESTADOS_ACTIVOS = ['Abierto', 'Asignado', 'En Proceso'];
 
   const ticketRepo = {
@@ -150,6 +155,7 @@ function crearEntornoPrueba() {
           ['Asignado', 'En Proceso'].includes(t.estado) &&
           (!excluirId || String(t._id) !== String(excluirId))
       ).length,
+    contarPorEquipo: async (idAct) => estado.tickets.filter((t) => String(t.idActivoTI) === String(idAct)).length,
     contarTotal: async () => estado.tickets.length,
     escalarPreventivosVencidos: async () => {},
     crear: async (datos) => {
@@ -360,5 +366,171 @@ describe('API PcDigital HelpDesk & Asset Control', () => {
       .get(`/api/activos/${ids.activo}`)
       .set('Authorization', `Bearer ${tokenAdmin}`);
     expect(detalle.body.activo.estadoOperativo).toBe('En Mantenimiento');
+  });
+});
+
+// Pruebas agregadas para el flujo de estados, la eliminación con regla y la autenticación.
+describe('Flujo de estados, eliminacion y autenticacion', () => {
+  let app;
+  let ids;
+  let tokenSol;
+  let tokenAdmin;
+  let tokenTec;
+
+  beforeEach(async () => {
+    const entorno = crearEntornoPrueba();
+    app = entorno.app;
+    ids = entorno.ids;
+    tokenSol = await loginComo(app, 'ana@test.mx');
+    tokenAdmin = await loginComo(app, 'admin@test.mx');
+    tokenTec = await loginComo(app, 'tec@test.mx');
+  });
+
+  const crearTicket = () =>
+    request(app)
+      .post('/api/tickets')
+      .set('Authorization', `Bearer ${tokenSol}`)
+      .send({ titulo: 'Sin red', descripcion: 'No hay internet', idActivoTI: ids.activo, idCategoria: ids.catRed });
+
+  const cambiarEstado = (id, token, estado) =>
+    request(app).patch(`/api/tickets/${id}/estado`).set('Authorization', `Bearer ${token}`).send({ estado });
+
+  it('6. El Admin no puede pasar un ticket a Asignado o En Proceso sin tecnico (422)', async () => {
+    const creado = await crearTicket();
+    const id = creado.body.ticket._id;
+
+    const enProceso = await cambiarEstado(id, tokenAdmin, 'En Proceso');
+    expect(enProceso.status).toBe(422);
+
+    const asignado = await cambiarEstado(id, tokenAdmin, 'Asignado');
+    expect(asignado.status).toBe(422);
+  });
+
+  it('7. Solo el tecnico asignado resuelve y el Admin cierra unicamente tickets resueltos', async () => {
+    const creado = await crearTicket();
+    const id = creado.body.ticket._id;
+
+    await request(app)
+      .patch(`/api/tickets/${id}/asignar`)
+      .set('Authorization', `Bearer ${tokenAdmin}`)
+      .send({ idTecnico: ids.tecnico });
+    await request(app)
+      .post(`/api/tickets/${id}/bitacora`)
+      .set('Authorization', `Bearer ${tokenTec}`)
+      .send({ diagnostico: 'Cable dañado', accionRealizada: 'Se reemplazo' });
+
+    const adminResuelve = await cambiarEstado(id, tokenAdmin, 'Resuelto');
+    expect(adminResuelve.status).toBe(403);
+
+    const cierreAnticipado = await cambiarEstado(id, tokenAdmin, 'Cerrado');
+    expect(cierreAnticipado.status).toBe(422);
+
+    const tecResuelve = await cambiarEstado(id, tokenTec, 'Resuelto');
+    expect(tecResuelve.status).toBe(200);
+
+    const cierre = await cambiarEstado(id, tokenAdmin, 'Cerrado');
+    expect(cierre.status).toBe(200);
+    expect(cierre.body.ticket.estado).toBe('Cerrado');
+  });
+
+  it('8. Regla de carga: bloquea un cuarto ticket Alta/Critica y permite con autorizacion (409/200)', async () => {
+    const otrosActivos = [];
+    for (let i = 0; i < 4; i += 1) {
+      const res = await request(app)
+        .post('/api/activos')
+        .set('Authorization', `Bearer ${tokenAdmin}`)
+        .send({
+          codigoInventario: `PCD-T-${i}`,
+          nombreEquipo: `Equipo ${i}`,
+          tipo: 'Desktop',
+          marca: 'Dell',
+          numeroSerie: `SERIE-${i}`,
+          idUsuarioResguardo: ids.solicitante
+        });
+      otrosActivos.push(res.body.activo._id);
+    }
+
+    const tickets = [];
+    for (const idActivoTI of otrosActivos) {
+      const res = await request(app)
+        .post('/api/tickets')
+        .set('Authorization', `Bearer ${tokenSol}`)
+        .send({ titulo: 'Sin red', descripcion: 'Falla', idActivoTI, idCategoria: ids.catRed });
+      tickets.push(res.body.ticket._id);
+    }
+
+    for (const id of tickets.slice(0, 3)) {
+      const res = await request(app)
+        .patch(`/api/tickets/${id}/asignar`)
+        .set('Authorization', `Bearer ${tokenAdmin}`)
+        .send({ idTecnico: ids.tecnico });
+      expect(res.status).toBe(200);
+    }
+
+    const cuarto = await request(app)
+      .patch(`/api/tickets/${tickets[3]}/asignar`)
+      .set('Authorization', `Bearer ${tokenAdmin}`)
+      .send({ idTecnico: ids.tecnico });
+    expect(cuarto.status).toBe(409);
+
+    const autorizado = await request(app)
+      .patch(`/api/tickets/${tickets[3]}/asignar`)
+      .set('Authorization', `Bearer ${tokenAdmin}`)
+      .send({ idTecnico: ids.tecnico, autorizarSobrecarga: true });
+    expect(autorizado.status).toBe(200);
+  });
+
+  it('9. DELETE elimina un equipo sin historial (200) y lo impide si tiene tickets (409)', async () => {
+    const nuevo = await request(app)
+      .post('/api/activos')
+      .set('Authorization', `Bearer ${tokenAdmin}`)
+      .send({
+        codigoInventario: 'PCD-ERR-001',
+        nombreEquipo: 'Registro duplicado por error',
+        tipo: 'Laptop',
+        marca: 'HP',
+        numeroSerie: 'ERR-001',
+        idUsuarioResguardo: ids.solicitante
+      });
+    const idNuevo = nuevo.body.activo._id;
+
+    const sinPermiso = await request(app)
+      .delete(`/api/activos/${idNuevo}`)
+      .set('Authorization', `Bearer ${tokenSol}`);
+    expect(sinPermiso.status).toBe(403);
+
+    const eliminado = await request(app)
+      .delete(`/api/activos/${idNuevo}`)
+      .set('Authorization', `Bearer ${tokenAdmin}`);
+    expect(eliminado.status).toBe(200);
+
+    const yaNoExiste = await request(app)
+      .delete(`/api/activos/${idNuevo}`)
+      .set('Authorization', `Bearer ${tokenAdmin}`);
+    expect(yaNoExiste.status).toBe(404);
+
+    await crearTicket();
+    const conHistorial = await request(app)
+      .delete(`/api/activos/${ids.activo}`)
+      .set('Authorization', `Bearer ${tokenAdmin}`);
+    expect(conHistorial.status).toBe(409);
+  });
+
+  it('10. Autenticacion: contraseña incorrecta (401) y token de un usuario dado de baja (401)', async () => {
+    const malLogin = await request(app)
+      .post('/api/auth/login')
+      .send({ correo: 'ana@test.mx', password: 'incorrecta' });
+    expect(malLogin.status).toBe(401);
+
+    const antes = await request(app).get('/api/tickets').set('Authorization', `Bearer ${tokenSol}`);
+    expect(antes.status).toBe(200);
+
+    const baja = await request(app)
+      .patch(`/api/usuarios/${ids.solicitante}/baja`)
+      .set('Authorization', `Bearer ${tokenAdmin}`);
+    expect(baja.status).toBe(200);
+
+    const despues = await request(app).get('/api/tickets').set('Authorization', `Bearer ${tokenSol}`);
+    expect(despues.status).toBe(401);
   });
 });
