@@ -198,6 +198,26 @@ export default function InventarioPage() {
     }
   };
 
+  // Eliminación física con DELETE: el servidor la impide (409) si el equipo ya tiene historial.
+  const manejarEliminar = async (equipo) => {
+    setError('');
+    setMensaje('');
+
+    const confirma = window.confirm(
+      `¿Eliminar definitivamente el equipo ${equipo.codigoInventario}? Solo es posible si nunca tuvo tickets ni mantenimientos.`
+    );
+    if (!confirma) return;
+
+    try {
+      const res = await apiFetch(`/activos/${equipo._id}`, { method: 'DELETE' });
+      setMensaje(res.mensaje);
+      if (detalleActivo?.activo?._id === equipo._id) setDetalleActivo(null);
+      await cargarActivos();
+    } catch (err) {
+      setError(err.message);
+    }
+  };
+
   const claseEstadoEquipo = (est) => {
     if (est === 'Operativo') return 'badge badge-verde';
     if (est === 'En Mantenimiento') return 'badge badge-amarillo';
@@ -522,6 +542,15 @@ export default function InventarioPage() {
                               <i className="fa-solid fa-ban" aria-hidden="true"></i> Dar de baja
                             </button>
                           </>
+                        )}
+                        {usuario.rol === 'Admin' && (
+                          <button
+                            type="button"
+                            className="btn-secundario btn-chico"
+                            onClick={() => manejarEliminar(a)}
+                          >
+                            <i className="fa-solid fa-trash" aria-hidden="true"></i> Eliminar
+                          </button>
                         )}
                       </div>
                     </td>
