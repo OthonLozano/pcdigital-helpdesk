@@ -256,6 +256,38 @@ class TicketService {
       }
     }
 
+    // Flujo de estados (observación 2 de la revisión): el Administrador no puede saltarse la asignación.
+    // Asignado y En Proceso exigen técnico, Resuelto lo marca solo el técnico asignado
+    // y Cerrado solo se aplica a tickets ya resueltos.
+    if (usuario.rol === 'Admin') {
+      const tieneTecnico = Boolean(ticket.idTecnico);
+
+      if (estado === 'Resuelto') {
+        throw new AppError(
+          403,
+          'Solo el técnico asignado puede marcar el ticket como Resuelto. El Administrador puede cerrarlo después.'
+        );
+      }
+      if (['Asignado', 'En Proceso'].includes(estado) && !tieneTecnico) {
+        throw new AppError(
+          422,
+          `El ticket no tiene técnico asignado. Asigna un técnico antes de cambiarlo a ${estado}.`
+        );
+      }
+      if (estado === 'Abierto' && tieneTecnico) {
+        throw new AppError(
+          422,
+          'El ticket ya tiene técnico asignado; para reabrirlo usa el estado Asignado o En Proceso.'
+        );
+      }
+      if (estado === 'Cerrado' && ticket.estado !== 'Resuelto') {
+        throw new AppError(
+          422,
+          'Solo se puede cerrar un ticket que el técnico ya marcó como Resuelto.'
+        );
+      }
+    }
+
     if (['Resuelto', 'Cerrado'].includes(estado)) {
       const numDiagnosticos = await this.bitacoraRepo.contarDiagnosticos(ticket._id);
       if (numDiagnosticos < 1) {
