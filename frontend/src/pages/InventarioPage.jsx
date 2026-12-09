@@ -16,6 +16,7 @@ export default function InventarioPage() {
 
   const [texto, setTexto] = useState('');
   const [estadoOperativo, setEstadoOperativo] = useState('');
+  const [filtroMant, setFiltroMant] = useState('');
   const [mostrarSugerencias, setMostrarSugerencias] = useState(false);
 
   const [detalleActivo, setDetalleActivo] = useState(null);
@@ -76,7 +77,8 @@ export default function InventarioPage() {
   // Filtrado reactivo en memoria usando .filter() e .includes() sin perder el catalogo original.
   const terminoNormalizado = texto.trim().toLowerCase();
   const activosFiltrados = activos.filter((a) => {
-    const coincideEstado = !estadoOperativo || a.estadoOperativo === estadoOperativo;
+    const coincideEstado =
+      (!estadoOperativo || a.estadoOperativo === estadoOperativo) && (!filtroMant || a.mantVencido);
     if (!terminoNormalizado) return coincideEstado;
 
     const coincideTexto =
@@ -220,6 +222,10 @@ export default function InventarioPage() {
     }
   };
 
+  // El servidor calcula la próxima fecha preventiva (último mantenimiento + periodicidad) y si está vencida.
+  const totalVencidos = activos.filter((a) => a.mantVencido).length;
+  const formatearFecha = (fecha) => new Date(fecha).toLocaleDateString('es-MX', { timeZone: 'UTC' });
+
   const claseEstadoEquipo = (est) => {
     if (est === 'Operativo') return 'badge badge-verde';
     if (est === 'En Mantenimiento') return 'badge badge-amarillo';
@@ -235,6 +241,19 @@ export default function InventarioPage() {
             <span className="texto-suave">
               Mostrando {activosFiltrados.length} de {activos.length} equipos registrados.
             </span>
+            {totalVencidos > 0 && usuario.rol !== 'Solicitante' && (
+              <div className="alerta-info" style={{ marginTop: '8px' }}>
+                <i className="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>{' '}
+                {totalVencidos} equipo(s) con mantenimiento preventivo vencido.{' '}
+                <button
+                  type="button"
+                  className="btn-secundario btn-chico"
+                  onClick={() => setFiltroMant('vencido')}
+                >
+                  Ver vencidos
+                </button>
+              </div>
+            )}
           </div>
 
           {usuario.rol === 'Admin' && (
@@ -461,6 +480,14 @@ export default function InventarioPage() {
             </select>
           </div>
 
+          <div className="campo">
+            <label htmlFor="inv-mant">Mantenimiento</label>
+            <select id="inv-mant" value={filtroMant} onChange={(e) => setFiltroMant(e.target.value)}>
+              <option value="">Todos</option>
+              <option value="vencido">Vencido</option>
+            </select>
+          </div>
+
           <div className="acciones-fila">
             <button type="submit" className="btn-primario btn-chico">
               <i className="fa-solid fa-rotate" aria-hidden="true"></i> Buscar
@@ -471,6 +498,7 @@ export default function InventarioPage() {
               onClick={() => {
                 setTexto('');
                 setEstadoOperativo('');
+                setFiltroMant('');
                 setMostrarSugerencias(false);
               }}
             >
@@ -494,6 +522,7 @@ export default function InventarioPage() {
                   <th>Sucursal</th>
                   <th>Resguardo</th>
                   <th>Estado</th>
+                  <th>Próximo mant.</th>
                   <th>Acciones</th>
                 </tr>
               </thead>
@@ -514,6 +543,34 @@ export default function InventarioPage() {
                     </td>
                     <td>
                       <span className={claseEstadoEquipo(a.estadoOperativo)}>{a.estadoOperativo}</span>
+                    </td>
+                    <td>
+                      {a.estadoOperativo === 'Baja' ? (
+                        <span className="texto-suave">No aplica</span>
+                      ) : a.proximoMant ? (
+                        <>
+                          {formatearFecha(a.proximoMant)}
+                          <div>
+                            {a.mantVencido ? (
+                              <span className="badge badge-rojo">Vencido hace {Math.abs(a.diasParaMant)} día(s)</span>
+                            ) : a.diasParaMant <= 15 ? (
+                              <span className="badge badge-amarillo">En {a.diasParaMant} día(s)</span>
+                            ) : (
+                              <span className="texto-suave">En {a.diasParaMant} días</span>
+                            )}
+                          </div>
+                        </>
+                      ) : (
+                        <span className="texto-suave">Sin registro</span>
+                      )}
+                      {a.ordenPreventivaActiva && (
+                        <div>
+                          <Link to={`/tickets/${a.ordenPreventivaActiva._id}`} style={{ color: '#2563eb', fontWeight: 600 }}>
+                            {a.ordenPreventivaActiva.folio}
+                          </Link>{' '}
+                          <span className="texto-suave">({a.ordenPreventivaActiva.estado})</span>
+                        </div>
+                      )}
                     </td>
                     <td>
                       <div className="acciones-fila">
@@ -578,6 +635,15 @@ export default function InventarioPage() {
               Cerrar historial
             </button>
           </div>
+          {detalleActivo.activo.proximoMant && detalleActivo.activo.estadoOperativo !== 'Baja' && (
+            <p className="texto-suave">
+              Último mantenimiento:{' '}
+              {detalleActivo.activo.fechaUltimoMant ? formatearFecha(detalleActivo.activo.fechaUltimoMant) : 'sin registro'}
+              {' '}| Periodicidad: {detalleActivo.activo.periodicidadMant} días | Próximo:{' '}
+              <strong>{formatearFecha(detalleActivo.activo.proximoMant)}</strong>
+              {detalleActivo.activo.mantVencido && ' (vencido)'}
+            </p>
+          )}
           {detalleActivo.activo.motivoBaja && (
             <p className="alerta-error">Motivo de baja: {detalleActivo.activo.motivoBaja}</p>
           )}

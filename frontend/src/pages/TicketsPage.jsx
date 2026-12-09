@@ -229,6 +229,7 @@ export default function TicketsPage() {
 
   const claseEstado = (est) => {
     if (est === 'Resuelto' || est === 'Cerrado') return 'badge badge-verde';
+    if (est === 'Cancelado') return 'badge badge-rojo';
     if (est === 'En Proceso') return 'badge badge-amarillo';
     if (est === 'Asignado') return 'badge badge-azul';
     return 'badge badge-gris';
@@ -412,6 +413,7 @@ export default function TicketsPage() {
               <option value="En Proceso">En Proceso</option>
               <option value="Resuelto">Resuelto</option>
               <option value="Cerrado">Cerrado</option>
+              <option value="Cancelado">Cancelado</option>
             </select>
           </div>
 
@@ -528,7 +530,7 @@ export default function TicketsPage() {
                           <Link to={`/tickets/${t._id}`} className="btn-secundario btn-chico">
                             <i className="fa-solid fa-eye" aria-hidden="true"></i> Ver detalle
                           </Link>
-                          {usuario.rol === 'Admin' && !['Resuelto', 'Cerrado'].includes(t.estado) && (
+                          {usuario.rol === 'Admin' && !['Resuelto', 'Cerrado', 'Cancelado'].includes(t.estado) && (
                             <button
                               type="button"
                               className="btn-primario btn-chico"

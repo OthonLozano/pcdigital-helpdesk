@@ -36,7 +36,7 @@ function crearApp(dependenciasPersonalizadas = {}) {
 
   const authService = new AuthService({ usuarioRepo });
   const ticketService = new TicketService({ ticketRepo, activoRepo, categoriaRepo, usuarioRepo, bitacoraRepo });
-  const activoService = new ActivoService({ activoRepo, ticketRepo, categoriaRepo, usuarioRepo });
+  const activoService = new ActivoService({ activoRepo, ticketRepo, categoriaRepo, usuarioRepo, bitacoraRepo });
   const catalogoService = new CatalogoService({ categoriaRepo, usuarioRepo });
 
   const rutas = crearRutas({

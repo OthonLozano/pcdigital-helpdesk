@@ -30,6 +30,8 @@ function crearRutas({ autenticar, authController, ticketController, activoContro
   router.post('/activos/:id/preventivo', autenticar, requerirRol('Admin'), activoController.programarPreventivo);
   router.patch('/activos/:id/baja', autenticar, requerirRol('Admin'), activoController.darDeBaja);
   router.delete('/activos/:id', autenticar, requerirRol('Admin'), activoController.eliminar);
+  router.patch('/preventivos/:id/cancelar', autenticar, requerirRol('Admin'), activoController.cancelarPreventivo);
+  router.patch('/preventivos/:id/posponer', autenticar, requerirRol('Admin'), activoController.posponerPreventivo);
 
   // Rutas de tickets y bitacora (Procesos 1 y 2)
   router.get('/tickets', autenticar, ticketController.listar);

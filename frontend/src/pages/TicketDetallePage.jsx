@@ -21,6 +21,11 @@ export default function TicketDetallePage() {
   const [accionRealizada, setAccionRealizada] = useState('');
   const [copiado, setCopiado] = useState(false);
 
+  // Formulario para posponer una orden preventiva (solo Administrador).
+  const [mostrarPosponer, setMostrarPosponer] = useState(false);
+  const [nuevaFechaLimite, setNuevaFechaLimite] = useState('');
+  const [motivoPosponer, setMotivoPosponer] = useState('');
+
   const cargarDetalle = async () => {
     try {
       setCargando(true);
@@ -101,6 +106,56 @@ export default function TicketDetallePage() {
     }
   };
 
+  const manejarPosponer = async (e) => {
+    e.preventDefault();
+    setError('');
+    setMensaje('');
+
+    if (!nuevaFechaLimite || !motivoPosponer.trim()) {
+      setError('Indica la nueva fecha límite y el motivo para posponer la orden.');
+      return;
+    }
+
+    try {
+      await apiFetch(`/preventivos/${id}/posponer`, {
+        method: 'PATCH',
+        body: JSON.stringify({ nuevaFechaLimite, motivo: motivoPosponer })
+      });
+      setMensaje(`Orden pospuesta al ${new Date(nuevaFechaLimite).toLocaleDateString('es-MX', { timeZone: 'UTC' })}.`);
+      setMostrarPosponer(false);
+      setNuevaFechaLimite('');
+      setMotivoPosponer('');
+      await cargarDetalle();
+    } catch (err) {
+      setError(err.message);
+    }
+  };
+
+  const manejarCancelarOrden = async () => {
+    setError('');
+    setMensaje('');
+
+    const motivo = window.prompt(`Escribe el motivo para cancelar la orden ${ticket.folio}:`);
+    if (motivo === null) return;
+    if (!motivo.trim()) {
+      setError('Debes indicar el motivo de la cancelación.');
+      return;
+    }
+    const confirma = window.confirm(`¿Confirmas cancelar la orden ${ticket.folio}? Ya no podrá reactivarse.`);
+    if (!confirma) return;
+
+    try {
+      const res = await apiFetch(`/preventivos/${id}/cancelar`, {
+        method: 'PATCH',
+        body: JSON.stringify({ motivo: motivo.trim() })
+      });
+      setMensaje(`Orden ${res.orden.folio} cancelada. Estado del equipo: ${res.activo.estadoOperativo}.`);
+      await cargarDetalle();
+    } catch (err) {
+      setError(err.message);
+    }
+  };
+
   const manejarReabrir = async () => {
     const confirma = window.confirm('¿Deseas reabrir este ticket para permitir nuevos diagnósticos y ajustes?');
     if (!confirma) return;
@@ -132,7 +187,12 @@ export default function TicketDetallePage() {
   const estaResuelto = ticket.estado === 'Resuelto';
   const estaCerrado = ticket.estado === 'Cerrado';
   const estaFinalizado = estaResuelto || estaCerrado;
-  const puedeEscribirBitacora = !estaFinalizado || (estaResuelto && usuario.rol === 'Admin');
+  const estaCancelado = ticket.estado === 'Cancelado';
+  const puedeEscribirBitacora =
+    !estaCancelado && (!estaFinalizado || (estaResuelto && usuario.rol === 'Admin'));
+  const esPreventivoActivo =
+    ticket.tipoTicket === 'Preventivo' && ['Abierto', 'Asignado', 'En Proceso'].includes(ticket.estado);
+  const hoy = new Date().toISOString().slice(0, 10);
 
   return (
     <div className="contenedor">
@@ -177,6 +237,12 @@ export default function TicketDetallePage() {
               </div>
             )}
 
+            {estaCancelado && (
+              <div className="alerta-info">
+                <i className="fa-solid fa-ban" aria-hidden="true"></i> Orden preventiva cancelada por el Administrador. El motivo quedó registrado en la bitácora.
+              </div>
+            )}
+
             {estaCerrado && (
               <div className="alerta-info">
                 <i className="fa-solid fa-lock" aria-hidden="true"></i> Ticket cerrado definitivamente. Ya no permite cambios ni bitácora a menos que el Administrador lo reabra.
@@ -186,14 +252,14 @@ export default function TicketDetallePage() {
             {['Tecnico', 'Admin'].includes(usuario.rol) && (
               <div style={{ marginTop: '16px', paddingTop: '12px', borderTop: '1px solid #e5e7eb' }}>
                 <strong>Acciones de estado:</strong>
-                {usuario.rol === 'Admin' && !ticket.idTecnico && !estaFinalizado && (
+                {usuario.rol === 'Admin' && !ticket.idTecnico && !estaFinalizado && !estaCancelado && (
                   <div className="alerta-info" style={{ marginTop: '8px' }}>
                     Este ticket aún no tiene técnico. Asígnalo desde la Bandeja de Tickets para que pueda atenderse.
                   </div>
                 )}
                 <div className="acciones-fila" style={{ marginTop: '8px' }}>
                   {/* Solo el técnico asignado avanza el ticket; el Administrador cierra o reabre. */}
-                  {usuario.rol === 'Tecnico' && !estaFinalizado && (
+                  {usuario.rol === 'Tecnico' && !estaFinalizado && !estaCancelado && (
                     <>
                       <button
                         type="button"
@@ -231,7 +297,52 @@ export default function TicketDetallePage() {
                       <i className="fa-solid fa-rotate-left" aria-hidden="true"></i> Reabrir ticket
                     </button>
                   )}
+
+                  {/* Proceso 3: solo el Administrador pospone (si no ha iniciado) o cancela una orden preventiva. */}
+                  {usuario.rol === 'Admin' && esPreventivoActivo && ticket.estado !== 'En Proceso' && (
+                    <button
+                      type="button"
+                      className="btn-secundario btn-chico"
+                      onClick={() => setMostrarPosponer(!mostrarPosponer)}
+                    >
+                      <i className="fa-solid fa-calendar-plus" aria-hidden="true"></i> Posponer orden
+                    </button>
+                  )}
+                  {usuario.rol === 'Admin' && esPreventivoActivo && (
+                    <button type="button" className="btn-peligro btn-chico" onClick={manejarCancelarOrden}>
+                      <i className="fa-solid fa-ban" aria-hidden="true"></i> Cancelar orden
+                    </button>
+                  )}
                 </div>
+
+                {mostrarPosponer && usuario.rol === 'Admin' && esPreventivoActivo && (
+                  <form onSubmit={manejarPosponer} style={{ marginTop: '12px' }}>
+                    <div className="grid-form">
+                      <div className="campo">
+                        <label htmlFor="p-fecha">Nueva fecha límite</label>
+                        <input
+                          id="p-fecha"
+                          type="date"
+                          min={hoy}
+                          value={nuevaFechaLimite}
+                          onChange={(e) => setNuevaFechaLimite(e.target.value)}
+                        />
+                      </div>
+                      <div className="campo">
+                        <label htmlFor="p-motivo">Motivo</label>
+                        <input
+                          id="p-motivo"
+                          value={motivoPosponer}
+                          onChange={(e) => setMotivoPosponer(e.target.value)}
+                          placeholder="Ej. El equipo está en uso por cierre de mes"
+                        />
+                      </div>
+                    </div>
+                    <button type="submit" className="btn-primario btn-chico" style={{ marginTop: '8px' }}>
+                      Guardar nueva fecha
+                    </button>
+                  </form>
+                )}
               </div>
             )}
           </div>

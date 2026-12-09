@@ -23,7 +23,7 @@ class ActivoRepository {
   }
 
   async actualizarPorId(id, cambios) {
-    return ActivoTI.findByIdAndUpdate(id, cambios, { new: true, runValidators: true })
+    return ActivoTI.findByIdAndUpdate(id, cambios, { returnDocument: 'after', runValidators: true })
       .populate('idUsuarioResguardo', 'nombre apellidos correo departamento rol');
   }
 }

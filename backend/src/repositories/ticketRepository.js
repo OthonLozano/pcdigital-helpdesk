@@ -45,6 +45,13 @@ class TicketRepository {
     });
   }
 
+  // Órdenes preventivas activas de todos los equipos, para mostrar en el inventario cuáles ya tienen una programada.
+  async listarPreventivosActivos() {
+    return Ticket.find({ tipoTicket: 'Preventivo', estado: { $in: ESTADOS_ACTIVOS } }).select(
+      'folio estado fechaLimite idActivoTI'
+    );
+  }
+
   // Cuenta todo el historial del equipo (cualquier estado); se usa para impedir su eliminación física.
   async contarPorEquipo(idActivoTI) {
     return Ticket.countDocuments({ idActivoTI });
@@ -84,7 +91,7 @@ class TicketRepository {
   }
 
   async actualizarPorId(id, cambios) {
-    return Ticket.findByIdAndUpdate(id, cambios, { new: true, runValidators: true })
+    return Ticket.findByIdAndUpdate(id, cambios, { returnDocument: 'after', runValidators: true })
       .populate('idSolicitante', 'nombre apellidos correo departamento rol')
       .populate('idTecnico', 'nombre apellidos correo departamento rol')
       .populate('idActivoTI', 'codigoInventario nombreEquipo tipo marca numeroSerie estadoOperativo sucursal fechaUltimoMant periodicidadMant')

@@ -40,7 +40,7 @@ En PcDigital, las fallas de cómputo, red y software interno se reportan por cor
 |---|---|
 | 1. Levantamiento y asignación | El Solicitante registra una falla de uno de sus equipos; el Administrador asigna un técnico. |
 | 2. Diagnóstico y resolución | El técnico registra diagnósticos en la bitácora y marca el ticket como Resuelto; el Administrador lo cierra o lo reabre. |
-| 3. Inventario y mantenimiento preventivo | Control de equipos (Operativo, En Mantenimiento, Baja), órdenes preventivas, historial por equipo, baja lógica protegida y eliminación de registros sin historial. |
+| 3. Inventario y mantenimiento preventivo | Control de equipos (Operativo, En Mantenimiento, Baja), cálculo de la próxima fecha preventiva y detección de equipos vencidos, órdenes preventivas que el Administrador puede posponer o cancelar, historial por equipo, baja lógica protegida y eliminación de registros sin historial. |
 
 ### Alcance
 
@@ -105,7 +105,7 @@ La estructura de la base está definida en los esquemas de Mongoose de `backend/
 | Usuario (`usuarios`) | nombre, apellidos, correo (único), passwordHash, rol (Solicitante, Tecnico, Admin), departamento, activo | Resguarda N equipos; solicita o atiende N tickets; escribe N registros de bitácora |
 | ActivoTI (`activotis`) | codigoInventario (único), nombreEquipo, tipo, marca, numeroSerie (único), sucursal, estadoOperativo, fechaUltimoMant, periodicidadMant, motivoBaja, idUsuarioResguardo | Pertenece a 1 usuario; acumula N tickets en su historial |
 | CategoriaIncidencia (`categoriaincidencias`) | nombre (único), descripcion, prioridadBase, tiempoRespuestaHoras, activo | Clasifica N tickets |
-| Ticket (`tickets`) | folio (único), titulo, descripcion, tipoTicket (Correctivo, Preventivo), estado, prioridad, fechaCreacion, fechaLimite, fechaResolucion, idSolicitante, idTecnico, idActivoTI, idCategoria | Pertenece a 1 solicitante, 0 o 1 técnico, 1 equipo y 1 categoría; tiene N registros de bitácora |
+| Ticket (`tickets`) | folio (único), titulo, descripcion, tipoTicket (Correctivo, Preventivo), estado (Abierto, Asignado, En Proceso, Resuelto, Cerrado; Cancelado solo para órdenes preventivas), prioridad, fechaCreacion, fechaLimite, fechaResolucion, idSolicitante, idTecnico, idActivoTI, idCategoria | Pertenece a 1 solicitante, 0 o 1 técnico, 1 equipo y 1 categoría; tiene N registros de bitácora |
 | BitacoraSeguimiento (`bitacoraseguimientos`) | idTicket, idAutor, tipoEntrada (Diagnostico, Comentario), fechaRegistro, diagnostico, accionRealizada | Pertenece a 1 ticket y a 1 usuario autor |
 
 ```mermaid
@@ -286,13 +286,15 @@ Todas las rutas usan el prefijo `/api`. Excepto `health`, `register` y `login`, 
 
 | Método | Ruta | Rol | Propósito |
 |---|---|---|---|
-| GET | `/activos` | Autenticado (el Solicitante solo ve sus equipos) | Listar equipos con filtros |
+| GET | `/activos` | Autenticado (el Solicitante solo ve sus equipos) | Listar equipos con su próxima fecha preventiva; `?mantenimiento=vencido` devuelve solo los vencidos |
 | GET | `/activos/:id` | Autenticado | Ver la ficha y el historial de tickets de un equipo |
 | POST | `/activos` | Administrador | Registrar un equipo |
 | PATCH | `/activos/:id` | Administrador, Técnico | Actualizar datos del equipo |
 | POST | `/activos/:id/preventivo` | Administrador | Programar o iniciar una orden de mantenimiento preventivo |
 | PATCH | `/activos/:id/baja` | Administrador | Baja lógica (se conserva el historial) |
 | DELETE | `/activos/:id` | Administrador | Eliminar un equipo registrado por error; se rechaza si tiene historial |
+| PATCH | `/preventivos/:id/posponer` | Administrador | Posponer una orden preventiva que no ha iniciado a una fecha posterior (requiere motivo) |
+| PATCH | `/preventivos/:id/cancelar` | Administrador | Cancelar una orden preventiva activa (requiere motivo) |
 
 ### Tickets y bitácora (Procesos 1 y 2)
 
@@ -333,6 +335,8 @@ Todas las rutas usan el prefijo `/api`. Excepto `health`, `register` y `login`, 
 | Resolución con diagnóstico | No se marca Resuelto ni Cerrado sin al menos un diagnóstico en la bitácora; en Resuelto o Cerrado, Técnico y Solicitante ya no pueden agregar registros | 422 / 409 |
 | Preventivo programado vs. iniciado | Una orden futura deja el equipo **Operativo**; pasa a **En Mantenimiento** solo cuando la orden entra a En Proceso, y vuelve a Operativo al resolverse | — |
 | Preventivos vencidos | Si una orden activa rebasa su fecha límite, su prioridad sube automáticamente a Alta | — |
+| Próxima fecha preventiva | Se calcula como la fecha del último mantenimiento (o la de alta, si nunca ha tenido uno) más la periodicidad del equipo en días. Si ya pasó, el equipo aparece como **vencido** en el inventario. Al resolverse una orden preventiva se actualiza la fecha del último mantenimiento y, con ella, la próxima | — |
+| Posponer o cancelar una orden | Solo el Administrador, siempre con motivo, que queda en la bitácora. Solo se pospone una orden que no ha iniciado (Abierto o Asignado) y a una fecha posterior a la actual. Una orden cancelada pasa a **Cancelado**, deja de contar como activa y, si el equipo estaba En Mantenimiento, vuelve a Operativo. La prioridad no se modifica al posponer | 403 / 409 / 422 |
 | Protección de equipos | Un equipo con tickets u órdenes activas no puede darse de baja; un equipo con cualquier historial no puede eliminarse, solo darse de baja lógica | 409 |
 
 ---
@@ -344,7 +348,7 @@ cd backend
 npm test
 ```
 
-Son 10 pruebas de la API con Vitest y Supertest. No requieren base de datos: inyectan repositorios en memoria en `crearApp()`. Cubren:
+Son 14 pruebas de la API con Vitest y Supertest. No requieren base de datos: inyectan repositorios en memoria en `crearApp()`. Cubren:
 
 - Alta de ticket sin técnico (201) y bloqueo de duplicados en Abierto, Asignado y En Proceso (409).
 - Resolución condicionada a diagnóstico (422).
@@ -354,6 +358,9 @@ Son 10 pruebas de la API con Vitest y Supertest. No requieren base de datos: iny
 - Límite de carga de Alta o Crítica (409) y autorización de sobrecarga (200).
 - Eliminación de un equipo sin historial (200), sin permiso (403), inexistente (404) y con historial (409).
 - Contraseña incorrecta (401) y token de un usuario dado de baja (401).
+- Próxima fecha preventiva y filtro de equipos vencidos.
+- Posponer una orden: solo el Administrador (403), a una fecha posterior (422) y sin haber iniciado (422).
+- Cancelar una orden: motivo obligatorio (400), equipo de vuelta a Operativo, sin cambios posteriores (409) y baja lógica permitida después. No se cancelan tickets correctivos (422).
 
 ---
 
@@ -386,13 +393,12 @@ npm run compare:pg
 | Othon Lozano Vidal | Modelo de datos (5 esquemas de Mongoose) y persistencia; autenticación con bcrypt y JWT; middleware de roles y verificación de cuenta activa en cada petición; cierre automático de sesión ante 401 en el frontend; comparativa acotada con PostgreSQL y Sequelize |
 | Naelson Paredes Sosa | Frontend en React (SPA, componentes, estado, filtros en tiempo real y `localStorage`); Proceso 1: levantamiento y asignación de tickets |
 | Carlos Alberto Ureña Andrade | API REST por capas con inyección de dependencias; reglas de negocio y flujo de estados; Proceso 2: bitácora y resolución; pruebas de la API |
-| Raúl Hernández Huerta | Proceso 3: inventario, mantenimiento preventivo programado vs. iniciado, baja lógica y eliminación protegida; Docker y despliegue |
+| Raúl Hernández Huerta | Proceso 3: inventario, mantenimiento preventivo programado vs. iniciado, próxima fecha preventiva y equipos vencidos, aplazamiento y cancelación de órdenes, baja lógica y eliminación protegida; Docker y despliegue |
 
 ---
 
 ## 12. Limitaciones conocidas y pendientes
 
-- No se implementó la cancelación ni el aplazamiento de órdenes preventivas, ni el cálculo automático de la próxima fecha de mantenimiento.
 - La alta de usuarios y categorías existe en la API, pero no tiene pantalla en el frontend.
 - La edición de la descripción por el Solicitante existe en la API, pero no tiene pantalla en el frontend.
 - Las notificaciones son internas de la aplicación: se obtienen consultando la API cada 8 segundos. No se envían correos.
@@ -410,7 +416,7 @@ El equipo utilizó herramientas de inteligencia artificial como apoyo durante el
 
 | Herramienta | Uso |
 |---|---|
-| Claude (Anthropic) | Revisión del código frente a la propuesta y la rúbrica; redacción y unificación de este README; propuesta de correcciones al flujo de estados de los tickets, la eliminación con `DELETE`, la verificación de cuenta activa y el cierre de sesión ante 401, y sus pruebas. |
+| Claude (Anthropic) | Revisión del código frente a la propuesta y la rúbrica; redacción y unificación de este README; propuesta de correcciones al flujo de estados de los tickets, la eliminación con `DELETE`, la verificación de cuenta activa y el cierre de sesión ante 401, las funciones faltantes del Proceso 3 (próxima fecha preventiva, equipos vencidos, aplazamiento y cancelación de órdenes), y sus pruebas. |
 | Google Gemini | Consultas puntuales de infraestructura y despliegue (Docker, Nginx, Cloudflare Tunnels, Tailscale y configuración de red en Ubuntu Server); separación de variables en `.env` y `.env.example`; comandos de Git; ajustes visuales para dispositivos móviles y borrador inicial del README. |
 
 La IA propuso código, comandos, configuraciones y texto. El equipo decidió qué aplicar, verificó cada cambio en ejecución y realizó la administración del servidor y la prueba de las conexiones externas. Cada integrante es responsable de comprender y explicar el código que presenta.
