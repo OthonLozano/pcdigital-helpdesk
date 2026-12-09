@@ -41,6 +41,22 @@ function crearActivoController(activoService) {
         return next(err);
       }
     },
+    cancelarPreventivo: async (req, res, next) => {
+      try {
+        const resultado = await activoService.cancelarPreventivo(req.params.id, req.body, req.usuario);
+        return res.status(200).json(resultado);
+      } catch (err) {
+        return next(err);
+      }
+    },
+    posponerPreventivo: async (req, res, next) => {
+      try {
+        const resultado = await activoService.posponerPreventivo(req.params.id, req.body, req.usuario);
+        return res.status(200).json(resultado);
+      } catch (err) {
+        return next(err);
+      }
+    },
     eliminar: async (req, res, next) => {
       try {
         const eliminado = await activoService.eliminarActivo(req.params.id, req.usuario);

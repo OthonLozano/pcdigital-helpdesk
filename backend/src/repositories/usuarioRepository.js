@@ -19,7 +19,7 @@ class UsuarioRepository {
   }
 
   async actualizarPorId(id, cambios) {
-    return Usuario.findByIdAndUpdate(id, cambios, { new: true, runValidators: true }).select('-passwordHash');
+    return Usuario.findByIdAndUpdate(id, cambios, { returnDocument: 'after', runValidators: true }).select('-passwordHash');
   }
 }
 

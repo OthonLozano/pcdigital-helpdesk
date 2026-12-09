@@ -4,6 +4,8 @@ const { AppError } = require('../middlewares/errorHandler');
 
 const PRIORIDADES = ['Baja', 'Media', 'Alta', 'Critica'];
 const ESTADOS_VALIDOS = ['Abierto', 'Asignado', 'En Proceso', 'Resuelto', 'Cerrado'];
+// Cancelado solo se asigna con PATCH /preventivos/:id/cancelar; aquí se admite únicamente como filtro de consulta.
+const ESTADOS_FILTRO = [...ESTADOS_VALIDOS, 'Cancelado'];
 
 class TicketService {
   constructor({ ticketRepo, activoRepo, categoriaRepo, usuarioRepo, bitacoraRepo }) {
@@ -32,7 +34,7 @@ class TicketService {
       filtro.idTecnico = usuario.id;
     }
 
-    if (query.estado && ESTADOS_VALIDOS.includes(query.estado)) {
+    if (query.estado && ESTADOS_FILTRO.includes(query.estado)) {
       filtro.estado = query.estado;
     }
     if (query.prioridad && PRIORIDADES.includes(query.prioridad)) {
@@ -161,6 +163,9 @@ class TicketService {
     if (ticket.estado === 'Cerrado') {
       throw new AppError(409, 'El ticket está cerrado. El Administrador debe reabrirlo antes de editarlo.');
     }
+    if (ticket.estado === 'Cancelado') {
+      throw new AppError(409, 'La orden preventiva fue cancelada y ya no admite cambios.');
+    }
 
     if (usuario.rol === 'Solicitante') {
       if (ticket.idSolicitante._id.toString() !== usuario.id) {
@@ -197,6 +202,9 @@ class TicketService {
     if (!ticket) throw new AppError(404, 'Ticket no encontrado.');
     if (['Resuelto', 'Cerrado'].includes(ticket.estado)) {
       throw new AppError(422, 'No se puede reasignar un ticket ya resuelto o cerrado. Reábrelo primero.');
+    }
+    if (ticket.estado === 'Cancelado') {
+      throw new AppError(409, 'La orden preventiva fue cancelada y ya no admite asignaciones.');
     }
 
     const tecnico = await this.usuarioRepo.buscarPorId(idTecnico);
@@ -235,6 +243,9 @@ class TicketService {
 
     const ticket = await this.ticketRepo.buscarPorId(idTicket);
     if (!ticket) throw new AppError(404, 'Ticket no encontrado.');
+    if (ticket.estado === 'Cancelado') {
+      throw new AppError(409, 'La orden preventiva fue cancelada y ya no admite cambios de estado.');
+    }
 
     if (usuario.rol === 'Tecnico') {
       const idTec = ticket.idTecnico ? ticket.idTecnico._id.toString() : null;
@@ -335,6 +346,9 @@ class TicketService {
         409,
         'El ticket está cerrado definitivamente. El Administrador debe reabrirlo para registrar nuevos avances.'
       );
+    }
+    if (ticket.estado === 'Cancelado') {
+      throw new AppError(409, 'La orden preventiva fue cancelada; su bitácora ya no admite registros.');
     }
     if (ticket.estado === 'Resuelto' && usuario.rol !== 'Admin') {
       throw new AppError(

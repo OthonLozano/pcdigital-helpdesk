@@ -2,12 +2,57 @@
 const mongoose = require('mongoose');
 const { AppError } = require('../middlewares/errorHandler');
 
+const DIA_MS = 24 * 60 * 60 * 1000;
+const ESTADOS_ACTIVOS = ['Abierto', 'Asignado', 'En Proceso'];
+
+const formatearFecha = (fecha) => (fecha ? new Date(fecha).toISOString().slice(0, 10) : 'sin fecha');
+
+// Calcula la próxima fecha preventiva de un equipo: último mantenimiento (o fecha de alta si nunca
+// ha tenido uno) más su periodicidad en días. Un equipo está vencido si esa fecha ya pasó y no está de baja.
+function calcularMantenimiento(activo, ordenesPorEquipo, ahora) {
+  const base = typeof activo.toObject === 'function' ? activo.toObject() : { ...activo };
+  const referencia = activo.fechaUltimoMant || activo.createdAt || null;
+
+  let proximoMant = null;
+  let diasParaMant = null;
+  let mantVencido = false;
+
+  if (referencia && activo.periodicidadMant) {
+    proximoMant = new Date(new Date(referencia).getTime() + activo.periodicidadMant * DIA_MS);
+    diasParaMant = Math.ceil((proximoMant.getTime() - ahora.getTime()) / DIA_MS);
+    mantVencido = activo.estadoOperativo !== 'Baja' && proximoMant < ahora;
+  }
+
+  const orden = ordenesPorEquipo.get(String(activo._id)) || null;
+
+  return {
+    ...base,
+    proximoMant,
+    diasParaMant,
+    mantVencido,
+    ordenPreventivaActiva: orden
+      ? { _id: orden._id, folio: orden.folio, estado: orden.estado, fechaLimite: orden.fechaLimite }
+      : null
+  };
+}
+
 class ActivoService {
-  constructor({ activoRepo, ticketRepo, categoriaRepo, usuarioRepo }) {
+  constructor({ activoRepo, ticketRepo, categoriaRepo, usuarioRepo, bitacoraRepo }) {
     this.activoRepo = activoRepo;
     this.ticketRepo = ticketRepo;
     this.categoriaRepo = categoriaRepo;
     this.usuarioRepo = usuarioRepo;
+    this.bitacoraRepo = bitacoraRepo;
+  }
+
+  async mapaOrdenesActivas() {
+    const ordenes = await this.ticketRepo.listarPreventivosActivos();
+    const mapa = new Map();
+    for (const orden of ordenes) {
+      const idEquipo = String(orden.idActivoTI?._id || orden.idActivoTI);
+      mapa.set(idEquipo, orden);
+    }
+    return mapa;
   }
 
   async listarActivos(query, usuario) {
@@ -19,7 +64,9 @@ class ActivoService {
       filtro.estadoOperativo = query.estadoOperativo;
     }
     if (query.sucursal && query.sucursal.trim() !== '') {
-      filtro.sucursal = new RegExp(query.sucursal.trim(), 'i');
+      // Se escapan los caracteres especiales para que el texto del usuario no se interprete como expresión regular.
+      const sucursal = query.sucursal.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      filtro.sucursal = new RegExp(sucursal, 'i');
     }
 
     let activos = await this.activoRepo.listar(filtro);
@@ -35,7 +82,15 @@ class ActivoService {
       );
     }
 
-    return activos;
+    const ahora = new Date();
+    const ordenesPorEquipo = await this.mapaOrdenesActivas();
+    let resultado = activos.map((a) => calcularMantenimiento(a, ordenesPorEquipo, ahora));
+
+    if (query.mantenimiento === 'vencido') {
+      resultado = resultado.filter((a) => a.mantVencido);
+    }
+
+    return resultado;
   }
 
   async obtenerDetalle(idActivo, usuario) {
@@ -51,7 +106,8 @@ class ActivoService {
     }
 
     const historialTickets = await this.ticketRepo.listar({ idActivoTI: activo._id });
-    return { activo, historialTickets };
+    const ordenesPorEquipo = await this.mapaOrdenesActivas();
+    return { activo: calcularMantenimiento(activo, ordenesPorEquipo, new Date()), historialTickets };
   }
 
   async crearActivo(datos, usuario) {
@@ -213,6 +269,84 @@ class ActivoService {
 
     await this.activoRepo.eliminarPorId(activo._id);
     return { id: activo._id.toString(), codigoInventario: activo.codigoInventario };
+  }
+
+  // Busca una orden preventiva y comprueba las condiciones comunes para cancelarla o posponerla.
+  async obtenerOrdenPreventiva(idOrden, usuario, accion) {
+    if (usuario.rol !== 'Admin') {
+      throw new AppError(403, `Solo el Administrador puede ${accion} órdenes preventivas.`);
+    }
+    if (!mongoose.isValidObjectId(idOrden)) {
+      throw new AppError(400, 'Identificador de orden inválido.');
+    }
+
+    const orden = await this.ticketRepo.buscarPorId(idOrden);
+    if (!orden) throw new AppError(404, 'Orden preventiva no encontrada.');
+    if (orden.tipoTicket !== 'Preventivo') {
+      throw new AppError(422, `Solo se pueden ${accion} órdenes preventivas; los tickets correctivos se resuelven o se cierran.`);
+    }
+    if (!ESTADOS_ACTIVOS.includes(orden.estado)) {
+      throw new AppError(409, `La orden ${orden.folio} ya está en estado ${orden.estado}.`);
+    }
+    return orden;
+  }
+
+  // Cancela una orden preventiva activa. Queda registrada en la bitácora y, si el equipo estaba
+  // En Mantenimiento por esa orden, vuelve a Operativo sin actualizar la fecha del último mantenimiento.
+  async cancelarPreventivo(idOrden, { motivo }, usuario) {
+    if (!motivo || typeof motivo !== 'string' || motivo.trim() === '') {
+      throw new AppError(400, 'Debes indicar el motivo de la cancelación.');
+    }
+    const orden = await this.obtenerOrdenPreventiva(idOrden, usuario, 'cancelar');
+
+    const actualizada = await this.ticketRepo.actualizarPorId(orden._id, { estado: 'Cancelado' });
+    await this.bitacoraRepo.crear({
+      idTicket: orden._id,
+      idAutor: usuario.id,
+      tipoEntrada: 'Comentario',
+      diagnostico: `Orden cancelada por el Administrador. Motivo: ${motivo.trim()}`,
+      accionRealizada: ''
+    });
+
+    const idEquipo = orden.idActivoTI._id;
+    if (orden.idActivoTI.estadoOperativo === 'En Mantenimiento') {
+      await this.activoRepo.actualizarPorId(idEquipo, { estadoOperativo: 'Operativo' });
+    }
+
+    return { orden: actualizada, activo: await this.activoRepo.buscarPorId(idEquipo) };
+  }
+
+  // Pospone una orden que aún no inicia (Abierto o Asignado) a una fecha límite posterior a la actual.
+  async posponerPreventivo(idOrden, { nuevaFechaLimite, motivo }, usuario) {
+    if (!nuevaFechaLimite || !motivo || typeof motivo !== 'string' || motivo.trim() === '') {
+      throw new AppError(400, 'Debes indicar la nueva fecha límite y el motivo.');
+    }
+    const nuevaFecha = new Date(nuevaFechaLimite);
+    if (Number.isNaN(nuevaFecha.getTime())) {
+      throw new AppError(400, 'La nueva fecha límite no tiene un formato válido.');
+    }
+
+    const orden = await this.obtenerOrdenPreventiva(idOrden, usuario, 'posponer');
+    if (orden.estado === 'En Proceso') {
+      throw new AppError(422, 'La orden ya se inició; no se puede posponer. Si ya no procede, cancélala.');
+    }
+    if (nuevaFecha <= new Date()) {
+      throw new AppError(422, 'La nueva fecha límite debe ser futura.');
+    }
+    if (orden.fechaLimite && nuevaFecha <= new Date(orden.fechaLimite)) {
+      throw new AppError(422, 'La nueva fecha límite debe ser posterior a la fecha actual de la orden.');
+    }
+
+    const actualizada = await this.ticketRepo.actualizarPorId(orden._id, { fechaLimite: nuevaFecha });
+    await this.bitacoraRepo.crear({
+      idTicket: orden._id,
+      idAutor: usuario.id,
+      tipoEntrada: 'Comentario',
+      diagnostico: `Orden pospuesta del ${formatearFecha(orden.fechaLimite)} al ${formatearFecha(nuevaFecha)}. Motivo: ${motivo.trim()}`,
+      accionRealizada: ''
+    });
+
+    return { orden: actualizada };
   }
 
   async darDeBaja(idActivo, { motivoBaja }, usuario) {

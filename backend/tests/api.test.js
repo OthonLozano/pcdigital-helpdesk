@@ -155,6 +155,8 @@ function crearEntornoPrueba() {
           ['Asignado', 'En Proceso'].includes(t.estado) &&
           (!excluirId || String(t._id) !== String(excluirId))
       ).length,
+    listarPreventivosActivos: async () =>
+      estado.tickets.filter((t) => t.tipoTicket === 'Preventivo' && ESTADOS_ACTIVOS.includes(t.estado)),
     contarPorEquipo: async (idAct) => estado.tickets.filter((t) => String(t.idActivoTI) === String(idAct)).length,
     contarTotal: async () => estado.tickets.length,
     escalarPreventivosVencidos: async () => {},
@@ -532,5 +534,153 @@ describe('Flujo de estados, eliminacion y autenticacion', () => {
 
     const despues = await request(app).get('/api/tickets').set('Authorization', `Bearer ${tokenSol}`);
     expect(despues.status).toBe(401);
+  });
+});
+
+// Pruebas del Proceso 3: próxima fecha preventiva, equipos vencidos, cancelación y aplazamiento de órdenes.
+describe('Proceso 3: mantenimiento preventivo', () => {
+  let app;
+  let ids;
+  let tokenAdmin;
+  let tokenTec;
+
+  const DIA = 24 * 60 * 60 * 1000;
+  const fechaEnDias = (dias) => new Date(Date.now() + dias * DIA).toISOString().slice(0, 10);
+
+  beforeEach(async () => {
+    const entorno = crearEntornoPrueba();
+    app = entorno.app;
+    ids = entorno.ids;
+    tokenAdmin = await loginComo(app, 'admin@test.mx');
+    tokenTec = await loginComo(app, 'tec@test.mx');
+  });
+
+  const programar = (fechaLimite) =>
+    request(app)
+      .post(`/api/activos/${ids.activo}/preventivo`)
+      .set('Authorization', `Bearer ${tokenAdmin}`)
+      .send({ descripcion: 'Limpieza y revision de disco', idTecnico: ids.tecnico, fechaLimite });
+
+  it('11. Calcula la proxima fecha preventiva y filtra los equipos vencidos', async () => {
+    await request(app)
+      .patch(`/api/activos/${ids.activo}`)
+      .set('Authorization', `Bearer ${tokenAdmin}`)
+      .send({ fechaUltimoMant: new Date(Date.now() - 200 * DIA).toISOString(), periodicidadMant: 180 });
+
+    const lista = await request(app).get('/api/activos').set('Authorization', `Bearer ${tokenAdmin}`);
+    expect(lista.status).toBe(200);
+    const equipo = lista.body.activos.find((a) => String(a._id) === ids.activo);
+    expect(equipo.proximoMant).toBeTruthy();
+    expect(equipo.mantVencido).toBe(true);
+    expect(equipo.diasParaMant).toBeLessThan(0);
+
+    const vencidos = await request(app)
+      .get('/api/activos?mantenimiento=vencido')
+      .set('Authorization', `Bearer ${tokenAdmin}`);
+    expect(vencidos.body.total).toBe(1);
+
+    await request(app)
+      .patch(`/api/activos/${ids.activo}`)
+      .set('Authorization', `Bearer ${tokenAdmin}`)
+      .send({ fechaUltimoMant: new Date().toISOString() });
+    const alDia = await request(app)
+      .get('/api/activos?mantenimiento=vencido')
+      .set('Authorization', `Bearer ${tokenAdmin}`);
+    expect(alDia.body.total).toBe(0);
+  });
+
+  it('12. Posponer: solo el Admin, a una fecha posterior y sin haber iniciado la orden', async () => {
+    const prev = await programar(fechaEnDias(5));
+    const idOrden = prev.body.orden._id;
+
+    const tecnico = await request(app)
+      .patch(`/api/preventivos/${idOrden}/posponer`)
+      .set('Authorization', `Bearer ${tokenTec}`)
+      .send({ nuevaFechaLimite: fechaEnDias(20), motivo: 'Equipo en uso' });
+    expect(tecnico.status).toBe(403);
+
+    const anterior = await request(app)
+      .patch(`/api/preventivos/${idOrden}/posponer`)
+      .set('Authorization', `Bearer ${tokenAdmin}`)
+      .send({ nuevaFechaLimite: fechaEnDias(2), motivo: 'Fecha menor' });
+    expect(anterior.status).toBe(422);
+
+    const pospuesta = await request(app)
+      .patch(`/api/preventivos/${idOrden}/posponer`)
+      .set('Authorization', `Bearer ${tokenAdmin}`)
+      .send({ nuevaFechaLimite: fechaEnDias(20), motivo: 'Cierre de mes en ventas' });
+    expect(pospuesta.status).toBe(200);
+    expect(new Date(pospuesta.body.orden.fechaLimite).toISOString().slice(0, 10)).toBe(fechaEnDias(20));
+
+    const detalle = await request(app)
+      .get(`/api/tickets/${idOrden}`)
+      .set('Authorization', `Bearer ${tokenAdmin}`);
+    expect(detalle.body.bitacora.some((b) => b.diagnostico.includes('pospuesta'))).toBe(true);
+
+    await request(app)
+      .patch(`/api/tickets/${idOrden}/estado`)
+      .set('Authorization', `Bearer ${tokenTec}`)
+      .send({ estado: 'En Proceso' });
+    const iniciada = await request(app)
+      .patch(`/api/preventivos/${idOrden}/posponer`)
+      .set('Authorization', `Bearer ${tokenAdmin}`)
+      .send({ nuevaFechaLimite: fechaEnDias(30), motivo: 'Otro motivo' });
+    expect(iniciada.status).toBe(422);
+  });
+
+  it('13. Cancelar: exige motivo, libera el equipo y permite darlo de baja despues', async () => {
+    const prev = await programar(fechaEnDias(5));
+    const idOrden = prev.body.orden._id;
+
+    await request(app)
+      .patch(`/api/tickets/${idOrden}/estado`)
+      .set('Authorization', `Bearer ${tokenTec}`)
+      .send({ estado: 'En Proceso' });
+
+    const sinMotivo = await request(app)
+      .patch(`/api/preventivos/${idOrden}/cancelar`)
+      .set('Authorization', `Bearer ${tokenAdmin}`)
+      .send({});
+    expect(sinMotivo.status).toBe(400);
+
+    const cancelada = await request(app)
+      .patch(`/api/preventivos/${idOrden}/cancelar`)
+      .set('Authorization', `Bearer ${tokenAdmin}`)
+      .send({ motivo: 'El equipo se retirará' });
+    expect(cancelada.status).toBe(200);
+    expect(cancelada.body.orden.estado).toBe('Cancelado');
+    expect(cancelada.body.activo.estadoOperativo).toBe('Operativo');
+
+    const otraVez = await request(app)
+      .patch(`/api/preventivos/${idOrden}/cancelar`)
+      .set('Authorization', `Bearer ${tokenAdmin}`)
+      .send({ motivo: 'Repetida' });
+    expect(otraVez.status).toBe(409);
+
+    const cambioEstado = await request(app)
+      .patch(`/api/tickets/${idOrden}/estado`)
+      .set('Authorization', `Bearer ${tokenTec}`)
+      .send({ estado: 'Resuelto' });
+    expect(cambioEstado.status).toBe(409);
+
+    const baja = await request(app)
+      .patch(`/api/activos/${ids.activo}/baja`)
+      .set('Authorization', `Bearer ${tokenAdmin}`)
+      .send({ motivoBaja: 'Equipo obsoleto' });
+    expect(baja.status).toBe(200);
+  });
+
+  it('14. No se cancelan ni posponen tickets correctivos (422)', async () => {
+    const tokenSol = await loginComo(app, 'ana@test.mx');
+    const correctivo = await request(app)
+      .post('/api/tickets')
+      .set('Authorization', `Bearer ${tokenSol}`)
+      .send({ titulo: 'Sin red', descripcion: 'Falla', idActivoTI: ids.activo, idCategoria: ids.catRed });
+
+    const res = await request(app)
+      .patch(`/api/preventivos/${correctivo.body.ticket._id}/cancelar`)
+      .set('Authorization', `Bearer ${tokenAdmin}`)
+      .send({ motivo: 'Prueba' });
+    expect(res.status).toBe(422);
   });
 });

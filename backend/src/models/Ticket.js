@@ -15,7 +15,8 @@ const ticketSchema = new mongoose.Schema(
     // Estados unificados del ciclo de vida; Abierto, Asignado y En Proceso cuentan como activos para duplicados.
     estado: {
       type: String,
-      enum: ['Abierto', 'Asignado', 'En Proceso', 'Resuelto', 'Cerrado'],
+      // Cancelado: solo para órdenes preventivas que el Administrador cancela; no cuenta como activo.
+      enum: ['Abierto', 'Asignado', 'En Proceso', 'Resuelto', 'Cerrado', 'Cancelado'],
       default: 'Abierto',
       required: true
     },
