@@ -406,9 +406,14 @@ npm run compare:pg
 
 ## 13. Declaración de uso de inteligencia artificial
 
-Se utilizó **Claude (Anthropic)** como apoyo para revisar el código frente a la propuesta y la rúbrica, redactar este README, y proponer correcciones al flujo de estados de los tickets, la eliminación con `DELETE`, la verificación de cuenta activa en la autenticación y sus pruebas. Cada cambio fue revisado, ejecutado y comprendido por el integrante que lo integró al repositorio, quien es responsable de explicarlo.
+El equipo utilizó herramientas de inteligencia artificial como apoyo durante el desarrollo, en las siguientes tareas:
 
-[COMPLETAR: otros usos de herramientas de IA por parte del equipo, o declarar que no se usaron.]
+| Herramienta | Uso |
+|---|---|
+| Claude (Anthropic) | Revisión del código frente a la propuesta y la rúbrica; redacción y unificación de este README; propuesta de correcciones al flujo de estados de los tickets, la eliminación con `DELETE`, la verificación de cuenta activa y el cierre de sesión ante 401, y sus pruebas. |
+| Google Gemini | Consultas puntuales de infraestructura y despliegue (Docker, Nginx, Cloudflare Tunnels, Tailscale y configuración de red en Ubuntu Server); separación de variables en `.env` y `.env.example`; comandos de Git; ajustes visuales para dispositivos móviles y borrador inicial del README. |
+
+La IA propuso código, comandos, configuraciones y texto. El equipo decidió qué aplicar, verificó cada cambio en ejecución y realizó la administración del servidor y la prueba de las conexiones externas. Cada integrante es responsable de comprender y explicar el código que presenta.
 
 ---
 
