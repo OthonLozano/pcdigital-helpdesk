@@ -184,8 +184,14 @@ export default function TicketDetallePage() {
             {['Tecnico', 'Admin'].includes(usuario.rol) && (
               <div style={{ marginTop: '16px', paddingTop: '12px', borderTop: '1px solid #e5e7eb' }}>
                 <strong>Acciones de estado:</strong>
+                {usuario.rol === 'Admin' && !ticket.idTecnico && !estaFinalizado && (
+                  <div className="alerta-info" style={{ marginTop: '8px' }}>
+                    Este ticket aún no tiene técnico. Asígnalo desde la Bandeja de Tickets para que pueda atenderse.
+                  </div>
+                )}
                 <div className="acciones-fila" style={{ marginTop: '8px' }}>
-                  {!estaFinalizado && (
+                  {/* Solo el técnico asignado avanza el ticket; el Administrador cierra o reabre. */}
+                  {usuario.rol === 'Tecnico' && !estaFinalizado && (
                     <>
                       <button
                         type="button"
@@ -204,7 +210,7 @@ export default function TicketDetallePage() {
                     </>
                   )}
 
-                  {usuario.rol === 'Admin' && !estaCerrado && (
+                  {usuario.rol === 'Admin' && estaResuelto && (
                     <button
                       type="button"
                       className="btn-peligro btn-chico"
