@@ -446,7 +446,9 @@ export default function TicketDetallePage() {
               </div>
               {ticket.fechaLimite && (
                 <div>
-                  <strong>Fecha límite:</strong> {new Date(ticket.fechaLimite).toLocaleDateString()}
+                  <strong>Fecha límite:</strong>{' '}
+                  {/* La fecha límite se guarda como día calendario (medianoche UTC); se muestra en UTC para no restar un día en México (UTC-6). */}
+                  {new Date(ticket.fechaLimite).toLocaleDateString('es-MX', { timeZone: 'UTC' })}
                 </div>
               )}
               {ticket.fechaResolucion && (
