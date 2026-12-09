@@ -192,6 +192,31 @@ class ActivoService {
     return { orden, activo: activoActualizado };
   }
 
+  // Eliminación física (DELETE): solo para equipos registrados por error que nunca tuvieron tickets
+  // ni mantenimientos. Si existe historial, se impide y se indica usar la baja lógica para conservarlo.
+  async eliminarActivo(idActivo, usuario) {
+    if (usuario.rol !== 'Admin') {
+      throw new AppError(403, 'Solo el Administrador puede eliminar equipos.');
+    }
+    if (!mongoose.isValidObjectId(idActivo)) {
+      throw new AppError(400, 'Identificador de equipo inválido.');
+    }
+
+    const activo = await this.activoRepo.buscarPorId(idActivo);
+    if (!activo) throw new AppError(404, 'Activo no encontrado.');
+
+    const totalHistorial = await this.ticketRepo.contarPorEquipo(activo._id);
+    if (totalHistorial > 0) {
+      throw new AppError(
+        409,
+        `No se puede eliminar el equipo ${activo.codigoInventario} porque tiene ${totalHistorial} ticket(s) u orden(es) en su historial. Usa la baja lógica para conservarlo.`
+      );
+    }
+
+    await this.activoRepo.eliminarPorId(activo._id);
+    return { id: activo._id.toString(), codigoInventario: activo.codigoInventario };
+  }
+
   async darDeBaja(idActivo, { motivoBaja }, usuario) {
     if (usuario.rol !== 'Admin') {
       throw new AppError(403, 'Solo el Administrador puede dar de baja equipos.');

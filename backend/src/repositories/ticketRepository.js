@@ -45,6 +45,11 @@ class TicketRepository {
     });
   }
 
+  // Cuenta todo el historial del equipo (cualquier estado); se usa para impedir su eliminación física.
+  async contarPorEquipo(idActivoTI) {
+    return Ticket.countDocuments({ idActivoTI });
+  }
+
   async contarCargaAltaCriticaTecnico(idTecnico, excluirTicketId = null) {
     const filtro = {
       idTecnico,

@@ -29,6 +29,7 @@ function crearRutas({ authController, ticketController, activoController, catalo
   router.patch('/activos/:id', autenticar, requerirRol('Admin', 'Tecnico'), activoController.actualizar);
   router.post('/activos/:id/preventivo', autenticar, requerirRol('Admin'), activoController.programarPreventivo);
   router.patch('/activos/:id/baja', autenticar, requerirRol('Admin'), activoController.darDeBaja);
+  router.delete('/activos/:id', autenticar, requerirRol('Admin'), activoController.eliminar);
 
   // Rutas de tickets y bitacora (Procesos 1 y 2)
   router.get('/tickets', autenticar, ticketController.listar);

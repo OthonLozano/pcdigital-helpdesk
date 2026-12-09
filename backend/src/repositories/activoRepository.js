@@ -18,6 +18,10 @@ class ActivoRepository {
     return this.buscarPorId(creado._id);
   }
 
+  async eliminarPorId(id) {
+    return ActivoTI.findByIdAndDelete(id);
+  }
+
   async actualizarPorId(id, cambios) {
     return ActivoTI.findByIdAndUpdate(id, cambios, { new: true, runValidators: true })
       .populate('idUsuarioResguardo', 'nombre apellidos correo departamento rol');

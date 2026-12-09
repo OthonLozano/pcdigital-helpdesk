@@ -42,6 +42,14 @@ function crearActivoController(activoService) {
         return next(err);
       }
     },
+    eliminar: async (req, res, next) => {
+      try {
+        const eliminado = await activoService.eliminarActivo(req.params.id, req.usuario);
+        return res.status(200).json({ mensaje: `Equipo ${eliminado.codigoInventario} eliminado.`, eliminado });
+      } catch (err) {
+        return next(err);
+      }
+    },
     darDeBaja: async (req, res, next) => {
       try {
         const activo = await activoService.darDeBaja(req.params.id, req.body, req.usuario);
