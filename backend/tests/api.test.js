@@ -1,5 +1,4 @@
-﻿// Carlos
-// Suite de pruebas automatizadas de backend usando inyeccion de dependencias para validar reglas, roles y errores HTTP.
+﻿// Suite de pruebas automatizadas de backend usando inyeccion de dependencias para validar reglas, roles y errores HTTP.
 import { describe, it, expect, beforeEach } from 'vitest';
 import request from 'supertest';
 import mongoose from 'mongoose';

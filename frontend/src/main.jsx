@@ -1,5 +1,4 @@
-﻿// naelson
-// Punto de montaje de React y hoja de estilos base.
+﻿// Punto de montaje de React y hoja de estilos base.
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';

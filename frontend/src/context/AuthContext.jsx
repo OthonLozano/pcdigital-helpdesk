@@ -1,5 +1,4 @@
-﻿// othon
-// Contexto global de autenticación para conservar el token JWT y los datos del usuario en la SPA.
+﻿// Contexto global de autenticación para conservar el token JWT y los datos del usuario en la SPA.
 import { createContext, useContext, useState } from 'react';
 import { apiFetch } from '../api/client';
 

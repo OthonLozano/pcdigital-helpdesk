@@ -1,5 +1,4 @@
-﻿// //naelson
-// Vista 1: bandeja de tickets con notifcaciones al asignar o cambiar estado, filtros en vivo e inmutabilidad.
+﻿// Vista 1: bandeja de tickets con notifcaciones al asignar o cambiar estado, filtros en vivo e inmutabilidad.
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { apiFetch } from '../api/client';
@@ -33,7 +32,6 @@ export default function TicketsPage() {
   const [error, setError] = useState('');
   const [mensaje, setMensaje] = useState('');
 
-  // //naelson
   // Inicializacion perezosa desde localStorage para recordar los filtros del usuario al recargar la pagina.
   const [filtros, setFiltros] = useState(() => {
     try {
@@ -73,7 +71,6 @@ export default function TicketsPage() {
     }
   };
 
-  // //raulhh
   // Cargamos el catalogo completo al montar; conservamos todos los activos para buscar con .find() sin perder historial.
   useEffect(() => {
     async function cargarInicio() {
@@ -105,7 +102,6 @@ export default function TicketsPage() {
     cargarInicio();
   }, [usuario.rol]);
 
-  // //naelson
   // Filtrado en tiempo real sin mutar el arreglo original de tickets usando .filter() y normalizarTexto().
   const textoNorm = normalizarTexto(filtros.texto);
   const ticketsFiltrados = tickets.filter((t) => {
@@ -180,7 +176,6 @@ export default function TicketsPage() {
     }
   };
 
-  // //naelson
   // Flujo de asignacion desde bandeja; actualiza el arreglo con .map() sin mutar el objeto previo.
   const abrirAsignacion = (ticket) => {
     setTicketAsignando(ticket);

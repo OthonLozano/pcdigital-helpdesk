@@ -1,5 +1,4 @@
-﻿// othon
-// Esquema de Usuario con soporte para los tres roles obligatorios del sistema y baja lógica.
+﻿// Esquema de Usuario con soporte para los tres roles obligatorios del sistema y baja lógica.
 const mongoose = require('mongoose');
 
 const usuarioSchema = new mongoose.Schema(

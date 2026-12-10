@@ -1,5 +1,4 @@
-﻿// raulhh
-// Punto de entrada del servidor backend: conecta MongoDB y levanta la API en el puerto configurado.
+﻿// Punto de entrada del servidor backend: conecta MongoDB y levanta la API en el puerto configurado.
 require('dotenv').config();
 const { conectarMongo } = require('./config/db');
 const { crearApp } = require('./app');

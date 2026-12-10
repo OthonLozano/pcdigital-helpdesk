@@ -1,5 +1,4 @@
-﻿// raulhh
-// Configuracion base de Vite para la SPA de PcDigital HelpDesk.
+﻿// Configuracion base de Vite para la SPA de PcDigital HelpDesk.
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 

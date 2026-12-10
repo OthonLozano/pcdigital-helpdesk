@@ -1,5 +1,4 @@
-﻿// othon
-// Contexto de notificaciones que detecta cambios en tickets según el rol y dispara avisos emergentes.
+﻿// Contexto de notificaciones que detecta cambios en tickets según el rol y dispara avisos emergentes.
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { apiFetch } from '../api/client';
 import { useAuth } from './AuthContext';
@@ -213,7 +212,6 @@ export function NotificacionesProvider({ children }) {
     [usuario, dispararAviso]
   );
 
-  // //raulhh
   // Consulta periodica ligera en segundo plano para detectar asignaciones o resoluciones sin recargar.
   useEffect(() => {
     if (!usuario) return;

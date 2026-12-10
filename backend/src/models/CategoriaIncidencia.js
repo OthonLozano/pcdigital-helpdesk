@@ -1,5 +1,4 @@
-﻿// othon
-// Catálogo de categorías de incidencia con prioridad base y tiempo objetivo de respuesta en horas.
+﻿// Catálogo de categorías de incidencia con prioridad base y tiempo objetivo de respuesta en horas.
 const mongoose = require('mongoose');
 
 const categoriaIncidenciaSchema = new mongoose.Schema(

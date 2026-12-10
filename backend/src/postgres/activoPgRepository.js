@@ -1,5 +1,4 @@
-﻿// othon
-// Implementación alternativa del repositorio de ActivoTI usando PostgreSQL y el ORM Sequelize para la comparativa acotada.
+﻿// Implementación alternativa del repositorio de ActivoTI usando PostgreSQL y el ORM Sequelize para la comparativa acotada.
 const { Sequelize, DataTypes } = require('sequelize');
 
 function crearActivoPgRepository(pgUri) {

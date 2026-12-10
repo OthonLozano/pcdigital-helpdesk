@@ -1,5 +1,4 @@
-﻿// othon
-// Esquema unificado de Ticket para incidencias correctivas y órdenes de mantenimiento preventivo.
+﻿// Esquema unificado de Ticket para incidencias correctivas y órdenes de mantenimiento preventivo.
 const mongoose = require('mongoose');
 
 const ticketSchema = new mongoose.Schema(
@@ -13,7 +12,6 @@ const ticketSchema = new mongoose.Schema(
       default: 'Correctivo',
       required: true
     },
-    // Carlos
     // Estados unificados del ciclo de vida; Abierto, Asignado y En Proceso cuentan como activos para duplicados.
     estado: {
       type: String,
@@ -34,7 +32,6 @@ const ticketSchema = new mongoose.Schema(
       ref: 'Usuario',
       required: true
     },
-    // othon
     // Permite que un ticket recién creado permanezca sin técnico asignado hasta la intervención del Admin.
     idTecnico: {
       type: mongoose.Schema.Types.ObjectId,

@@ -1,5 +1,4 @@
-﻿// othon
-// Middlewares de autenticación JWT y validación estricta de permisos por rol en el servidor.
+﻿// Middlewares de autenticación JWT y validación estricta de permisos por rol en el servidor.
 const jwt = require('jsonwebtoken');
 const { AppError } = require('./errorHandler');
 

@@ -1,5 +1,4 @@
-﻿# raulhh
-# Evita mandar node_modules o compilados previos al contexto de construccion del frontend.
+﻿# Evita mandar node_modules o compilados previos al contexto de construccion del frontend.
 node_modules
 dist
 *.log

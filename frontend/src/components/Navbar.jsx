@@ -1,5 +1,4 @@
-﻿// //naelson
-// Barra superior de navegacion con el logo oficial de PcDigital, accesos y centro de notifcaciones.
+﻿// Barra superior de navegacion con el logo oficial de PcDigital, accesos y centro de notifcaciones.
 import { NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { LOGO_PCDIGITAL } from '../context/NotificacionesContext';

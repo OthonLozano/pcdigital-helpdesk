@@ -1,5 +1,4 @@
-﻿// othon
-// Repositorio de acceso a datos para la colección de usuarios en MongoDB.
+﻿// Repositorio de acceso a datos para la colección de usuarios en MongoDB.
 const Usuario = require('../models/Usuario');
 
 class UsuarioRepository {

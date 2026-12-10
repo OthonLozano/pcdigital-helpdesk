@@ -1,5 +1,4 @@
-﻿// othon
-// Repositorio para el catálogo de categorías de incidencia.
+﻿// Repositorio para el catálogo de categorías de incidencia.
 const CategoriaIncidencia = require('../models/CategoriaIncidencia');
 
 class CategoriaRepository {

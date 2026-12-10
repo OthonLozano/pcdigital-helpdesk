@@ -1,5 +1,4 @@
-﻿// othon
-// Pantalla de inicio de sesión y registro con el logo oficial de PcDigital e iconos de apoyo.
+﻿// Pantalla de inicio de sesión y registro con el logo oficial de PcDigital e iconos de apoyo.
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';

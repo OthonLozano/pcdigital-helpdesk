@@ -1,5 +1,4 @@
-﻿// Carlos
-// Repositorio de BitacoraSeguimiento para consultar historial y validar diagnosticos obligatorios.
+﻿// Repositorio de BitacoraSeguimiento para consultar historial y validar diagnosticos obligatorios.
 const BitacoraSeguimiento = require('../models/BitacoraSeguimiento');
 
 class BitacoraRepository {

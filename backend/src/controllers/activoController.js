@@ -1,5 +1,4 @@
-﻿// raulhh
-// Controlador del inventario de activos de TI, programacion preventiva y baja logica condicionada.
+﻿// Controlador del inventario de activos de TI, programacion preventiva y baja logica condicionada.
 function crearActivoController(activoService) {
   return {
     listar: async (req, res, next) => {

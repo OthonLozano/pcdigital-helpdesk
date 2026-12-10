@@ -1,5 +1,4 @@
-﻿// naelson
-// Componente de resumen con valores derivados (.filter().length), operador ternario y renderizado con &&.
+﻿// Componente de resumen con valores derivados (.filter().length), operador ternario y renderizado con &&.
 import { esTicketActivo } from '../utils/ayudantes';
 
 export default function ResumenTickets({ tickets, totalFiltrados }) {

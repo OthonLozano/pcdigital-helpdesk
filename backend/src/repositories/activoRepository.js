@@ -1,5 +1,4 @@
-﻿// raulhh
-// Repositorio de ActivoTI; aisla las consultas de inventario para facilitar la comparativa con PostgreSQL.
+﻿// Repositorio de ActivoTI; aisla las consultas de inventario para facilitar la comparativa con PostgreSQL.
 const ActivoTI = require('../models/ActivoTI');
 
 class ActivoRepository {

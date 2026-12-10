@@ -1,5 +1,4 @@
-﻿// othon
-// Controlador HTTP de autenticación (registro, inicio de sesión y perfil actual).
+﻿// Controlador HTTP de autenticación (registro, inicio de sesión y perfil actual).
 function crearAuthController(authService) {
   return {
     registrar: async (req, res, next) => {

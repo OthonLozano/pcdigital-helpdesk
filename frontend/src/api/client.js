@@ -1,5 +1,4 @@
-﻿// naelson
-// Cliente HTTP centralizado para adjuntar el token JWT y normalisar los errores que manda Express.
+﻿// Cliente HTTP centralizado para adjuntar el token JWT y normalisar los errores que manda Express.
 const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:4000/api';
 
 export async function apiFetch(ruta, opciones = {}) {

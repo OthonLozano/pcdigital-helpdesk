@@ -1,5 +1,4 @@
-﻿# raulhh
-# Imagen ligera de Node para correr la API REST de PcDigital HelpDesk en produccion.
+﻿# Imagen ligera de Node para correr la API REST de PcDigital HelpDesk en produccion.
 FROM node:22-alpine
 
 WORKDIR /app

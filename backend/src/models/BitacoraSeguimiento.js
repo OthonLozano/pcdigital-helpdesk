@@ -1,5 +1,4 @@
-﻿// Carlos
-// Registro cronologico de diagnosticos tecnicos, acciones realizadas y comentarios del solicitante.
+﻿// Registro cronologico de diagnosticos tecnicos, acciones realizadas y comentarios del solicitante.
 const mongoose = require('mongoose');
 
 const bitacoraSeguimientoSchema = new mongoose.Schema(

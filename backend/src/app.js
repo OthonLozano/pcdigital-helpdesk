@@ -1,5 +1,4 @@
-﻿// Carlos
-// Ensamblado de la aplicacion Express mediante inyeccion de dependencias para desacoplar capas y facilitar pruebas.
+﻿// Ensamblado de la aplicacion Express mediante inyeccion de dependencias para desacoplar capas y facilitar pruebas.
 const express = require('express');
 const cors = require('cors');
 

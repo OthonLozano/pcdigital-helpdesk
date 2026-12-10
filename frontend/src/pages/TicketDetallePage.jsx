@@ -1,5 +1,4 @@
-﻿// //Carlos
-// Vista 2: detalle del ticket, bitacora con bloqueo al resolver/cerrar y notifcaciones inmediatas.
+﻿// Vista 2: detalle del ticket, bitacora con bloqueo al resolver/cerrar y notifcaciones inmediatas.
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { apiFetch } from '../api/client';
@@ -38,7 +37,6 @@ export default function TicketDetallePage() {
     cargarDetalle();
   }, [id]);
 
-  // //naelson
   // Utilidad rapida para copiar el folio al portapapeles sin dependencias extra.
   const copiarFolio = () => {
     if (!ticket) return;
@@ -308,7 +306,7 @@ export default function TicketDetallePage() {
           </div>
         </div>
 
-        {/* //raulhh: ficha rapida del equipo asociado al ticket */}
+        {/* Ficha rapida del equipo asociado al ticket */}
         <aside className="panel anim-entrada">
           <h3>
             <i className="fa-solid fa-laptop" aria-hidden="true"></i> Ficha del equipo

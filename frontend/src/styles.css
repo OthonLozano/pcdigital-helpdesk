@@ -1,4 +1,4 @@
-/* //raulhh
+/*
    Estilos base con bordes redondeados, logo de PcDigital, animaciones suaves y centro de notificaciones. */
 :root {
   --bg-app: #f4f6f9;
@@ -377,7 +377,7 @@ th {
   flex-wrap: wrap;
 }
 
-/* //naelson
+/*
    Estilos del desplegable de sugerencias en tiempo real y avisos de bloqueo de tickets. */
 .buscador-wrap {
   position: relative;
@@ -433,7 +433,7 @@ th {
   font-weight: 600;
 }
 
-/* //naelson
+/*
    Estilos esenciales redondeados para resumen, boton copiar y popover de ficha rapida. */
 .resumen-grid {
   display: grid;
@@ -526,7 +526,7 @@ th {
   padding: 2px 0;
 }
 
-/* //raulhh
+/*
    Estilos de alerta de permiso, campana y avisos flotantes de notificaciones. */
 .permiso-banner {
   position: fixed;
@@ -702,11 +702,11 @@ th {
 
 @media (max-width: 768px) {
   }
-/* //raulhh
+/*
    Evita que el menu de notificaciones se corte en pantallas estrechas. */
 @media (max-width: 768px) {
   }
-/* //raulhh
+/*
    Cuadricula compacta de 2 tarjetas por fila en dispositivos moviles. */
 @media (max-width: 640px) {
   .resumen-grid {
@@ -726,7 +726,7 @@ th {
     font-size: 1.08rem;
   }
 }
-/* //raulhh
+/*
    Base visual del panel de notificaciones; la posicion se calcula respecto al boton. */
 .notif-dropdown {
   position: fixed;

@@ -1,5 +1,4 @@
-﻿// naelson
-// Controlador para recibir peticiones de tickets, filtros, asigancion de tecnicos y bitacora.
+﻿// Controlador para recibir peticiones de tickets, filtros, asigancion de tecnicos y bitacora.
 function crearTicketController(ticketService) {
   return {
     listar: async (req, res, next) => {

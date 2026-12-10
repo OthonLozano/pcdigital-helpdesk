@@ -1,5 +1,4 @@
-﻿// //raulhh
-// Vista 3: inventario con filtrado en tiempo real, iconos clave, animaciones y acciones de preventivo/baja.
+﻿// Vista 3: inventario con filtrado en tiempo real, iconos clave, animaciones y acciones de preventivo/baja.
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { apiFetch } from '../api/client';
@@ -72,7 +71,6 @@ export default function InventarioPage() {
     iniciar();
   }, [usuario.rol]);
 
-  // //raulhh
   // Filtrado reactivo en memoria usando .filter() e .includes() sin perder el catalogo original.
   const terminoNormalizado = texto.trim().toLowerCase();
   const activosFiltrados = activos.filter((a) => {

@@ -1,5 +1,4 @@
-﻿// othon
-// Servicio para la gestión de catálogos de categorías de incidencia y usuarios del sistema.
+﻿// Servicio para la gestión de catálogos de categorías de incidencia y usuarios del sistema.
 const bcrypt = require('bcryptjs');
 const { AppError } = require('../middlewares/errorHandler');
 

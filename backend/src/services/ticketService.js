@@ -1,5 +1,4 @@
-﻿// Carlos
-// Servicio central de tickets y bitacora; aplica las reglas de negocio, bloqueo al resolver y reapertura por Admin.
+﻿// Servicio central de tickets y bitacora; aplica las reglas de negocio, bloqueo al resolver y reapertura por Admin.
 const mongoose = require('mongoose');
 const { AppError } = require('../middlewares/errorHandler');
 
@@ -104,7 +103,6 @@ class TicketService {
     }
   }
 
-  // naelson
   // Proceso 1: crea un ticket nuevo sin tecnico asigando al inicio y revisa que no haya duplicado activo.
   async crearTicket({ titulo, descripcion, idActivoTI, idCategoria }, usuario) {
     if (!['Solicitante', 'Admin'].includes(usuario.rol)) {
@@ -186,7 +184,6 @@ class TicketService {
     return this.ticketRepo.actualizarPorId(idTicket, cambios);
   }
 
-  // Carlos
   // Regla de carga unificada: cuenta tickets Alta o Critica en Asignado o En Proceso, salvo autorizacion del Admin.
   async asignarTecnico(idTicket, { idTecnico, prioridad, autorizarSobrecarga = false }, usuario) {
     if (usuario.rol !== 'Admin') {
@@ -227,7 +224,6 @@ class TicketService {
     });
   }
 
-  // Carlos
   // Proceso 2: bloquea modificaciones de Tecnico una vez Resuelto o Cerrado y permite al Admin cerrar o reabrir.
   async cambiarEstado(idTicket, { estado }, usuario) {
     if (!ESTADOS_VALIDOS.includes(estado)) {
@@ -276,7 +272,6 @@ class TicketService {
 
     const actualizado = await this.ticketRepo.actualizarPorId(idTicket, cambios);
 
-    // raulhh
     // En preventivos, el equipo pasa a En Mantenimiento al iniciar o reabrir el trabajo y vuelve a Operativo al resolverse.
     if (ticket.tipoTicket === 'Preventivo') {
       if (estado === 'En Proceso') {
@@ -302,7 +297,6 @@ class TicketService {
     const ticket = await this.ticketRepo.buscarPorId(idTicket);
     if (!ticket) throw new AppError(404, 'Ticket no encontrado.');
 
-    // Carlos
     // Bloquea nuevos registros en bitacora si el ticket esta Cerrado, o si esta Resuelto y el usuario no es Admin.
     if (ticket.estado === 'Cerrado') {
       throw new AppError(

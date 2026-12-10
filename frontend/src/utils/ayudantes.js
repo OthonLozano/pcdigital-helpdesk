@@ -1,5 +1,4 @@
-﻿// naelson
-// Funciones auxiliares reutilisables con las tres formas de declaracion vistas en clase.
+﻿// Funciones auxiliares reutilisables con las tres formas de declaracion vistas en clase.
 
 // 1. Funcion declarada con function: devuelve una etiqueta legible del equipo y su sucursal.
 export function describirActivo(activo) {

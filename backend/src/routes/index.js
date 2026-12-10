@@ -1,5 +1,4 @@
-﻿// Carlos
-// Enrutador principal de la API REST con proteccion de sesion y roles por endpoint.
+﻿// Enrutador principal de la API REST con proteccion de sesion y roles por endpoint.
 const express = require('express');
 const { autenticar, requerirRol } = require('../middlewares/auth');
 

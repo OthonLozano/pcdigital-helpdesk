@@ -1,5 +1,4 @@
-﻿// //naelson
-// Enrutamiento principal de la SPA con sesion, notifcaciones y rutas protejidas.
+﻿// Enrutamiento principal de la SPA con sesion, notifcaciones y rutas protejidas.
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { NotificacionesProvider } from './context/NotificacionesContext';

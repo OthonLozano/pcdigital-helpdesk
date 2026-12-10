@@ -1,5 +1,4 @@
-﻿// Carlos
-// Clase de error controlada y middlewares centrales para responder siempre en JSON con el codigo HTTP correcto.
+﻿// Clase de error controlada y middlewares centrales para responder siempre en JSON con el codigo HTTP correcto.
 class AppError extends Error {
   constructor(status, message, detalles = null) {
     super(message);

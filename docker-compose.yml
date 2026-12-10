@@ -1,7 +1,5 @@
-# raulhh
 # Orquestacion completa del sistema usando variables desde .env; evita exponer secretos en Git.
 services:
-  # othon
   # Base de datos principal en MongoDB con persistencia en volumen de Docker.
   mongodb:
     image: mongo:7
@@ -15,7 +13,6 @@ services:
     volumes:
       - mongo_data:/data/db
 
-  # othon
   # Base de datos relacional en PostgreSQL para la comparativa acotada con Sequelize.
   postgres:
     image: postgres:16-alpine

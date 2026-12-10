@@ -1,5 +1,4 @@
-﻿// raulhh
-// Proceso 3: gestion del inventario de activos, mantenimiento preventivo programado vs iniciado y baja logica protegida.
+﻿// Proceso 3: gestion del inventario de activos, mantenimiento preventivo programado vs iniciado y baja logica protegida.
 const mongoose = require('mongoose');
 const { AppError } = require('../middlewares/errorHandler');
 
@@ -103,7 +102,6 @@ class ActivoService {
     return this.activoRepo.actualizarPorId(idActivo, cambios);
   }
 
-  // raulhh
   // Ajuste de observaciones.txt: programar una orden futura mantiene el equipo Operativo hasta que el tecnico inicie el mantenimiento.
   async programarPreventivo(idActivo, { titulo, descripcion, idTecnico = null, fechaLimite, iniciarInmediato = false, autorizarSobrecarga = false }, usuario) {
     if (usuario.rol !== 'Admin') {

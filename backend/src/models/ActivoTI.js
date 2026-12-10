@@ -1,5 +1,4 @@
-﻿// othon
-// Esquema de ActivoTI para el control de inventario, resguardo y conservación de historial con baja lógica.
+﻿// Esquema de ActivoTI para el control de inventario, resguardo y conservación de historial con baja lógica.
 const mongoose = require('mongoose');
 
 const activoTISchema = new mongoose.Schema(
@@ -10,7 +9,6 @@ const activoTISchema = new mongoose.Schema(
     marca: { type: String, required: true, trim: true },
     numeroSerie: { type: String, required: true, unique: true, trim: true },
     sucursal: { type: String, default: 'Veracruz', trim: true },
-    // raulhh
     // Controla el estado del equipo: pasa a En Mantenimiento cuando inicia un preventivo y a Baja en retiro logico.
     estadoOperativo: {
       type: String,

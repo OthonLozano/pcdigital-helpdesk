@@ -1,5 +1,4 @@
-﻿// othon
-// Centro visual de notificaciones con posicionamiento dinámico respecto al botón y cierre con Esc.
+﻿// Centro visual de notificaciones con posicionamiento dinámico respecto al botón y cierre con Esc.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useNotificaciones } from '../context/NotificacionesContext';
 
@@ -23,7 +22,6 @@ export default function CentroNotificaciones() {
   const contenedorRef = useRef(null);
   const botonCampanaRef = useRef(null);
 
-  // othon
   // Calcula la posición horizontal y vertical del menú según la ubicación real de la campana.
   useLayoutEffect(() => {
     if (!panelAbierto) return;
@@ -71,7 +69,6 @@ export default function CentroNotificaciones() {
     };
   }, [panelAbierto]);
 
-  // othon
   // Permite cerrar el menú desplegable presionando Escape o haciendo clic fuera del componente.
   useEffect(() => {
     if (!panelAbierto) return;

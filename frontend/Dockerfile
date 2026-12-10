@@ -1,5 +1,4 @@
-﻿# raulhh
-# Construccion multietapa: compila React con Vite apuntando a /api y sirve el resultado con Nginx.
+﻿# Construccion multietapa: compila React con Vite apuntando a /api y sirve el resultado con Nginx.
 FROM node:22-alpine AS builder
 
 WORKDIR /app

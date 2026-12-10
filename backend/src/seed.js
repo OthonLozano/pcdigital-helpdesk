@@ -1,5 +1,4 @@
-﻿// othon
-// Script de inicialización para poblar la base de datos con usuarios de los tres roles, categorías y activos base.
+﻿// Script de inicialización para poblar la base de datos con usuarios de los tres roles, categorías y activos base.
 require('dotenv').config();
 const bcrypt = require('bcryptjs');
 const mongoose = require('mongoose');
@@ -93,7 +92,6 @@ async function ejecutarSeed() {
     }
   ]);
 
-  // raulhh
   // Cargamos equipos representativos de PcDigital para probar levantamiento, preventivos y baja logica.
   const [eq1, eq2] = await ActivoTI.insertMany([
     {

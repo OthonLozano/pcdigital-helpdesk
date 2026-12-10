@@ -1,5 +1,4 @@
-﻿// raulhh
-// Ficha desplegable por fila con useState local; recibe el activo encontrado con .find() desde la bandeja.
+﻿// Ficha desplegable por fila con useState local; recibe el activo encontrado con .find() desde la bandeja.
 import { useState } from 'react';
 import { describirActivo } from '../utils/ayudantes';
 

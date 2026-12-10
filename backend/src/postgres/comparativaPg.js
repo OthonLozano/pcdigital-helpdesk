@@ -1,5 +1,4 @@
-﻿// othon
-// Script de comparación acotada entre MongoDB (Mongoose) y PostgreSQL (Sequelize) sobre la entidad ActivoTI.
+﻿// Script de comparación acotada entre MongoDB (Mongoose) y PostgreSQL (Sequelize) sobre la entidad ActivoTI.
 require('dotenv').config();
 const mongoose = require('mongoose');
 const { conectarMongo } = require('../config/db');

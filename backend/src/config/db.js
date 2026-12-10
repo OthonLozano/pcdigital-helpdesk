@@ -1,5 +1,4 @@
-﻿// othon
-// Módulo encargado de establecer la conexión persistente con MongoDB mediante Mongoose.
+﻿// Módulo encargado de establecer la conexión persistente con MongoDB mediante Mongoose.
 const mongoose = require('mongoose');
 
 async function conectarMongo(uri) {

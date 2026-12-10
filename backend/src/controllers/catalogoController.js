@@ -1,5 +1,4 @@
-﻿// othon
-// Controlador HTTP para los catálogos de categorías de incidencia y usuarios.
+﻿// Controlador HTTP para los catálogos de categorías de incidencia y usuarios.
 function crearCatalogoController(catalogoService) {
   return {
     listarCategorias: async (req, res, next) => {

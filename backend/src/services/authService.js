@@ -1,5 +1,4 @@
-﻿// othon
-// Servicio de autenticación encargado del registro seguro con hash bcrypt y emisión de tokens JWT.
+﻿// Servicio de autenticación encargado del registro seguro con hash bcrypt y emisión de tokens JWT.
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const { AppError } = require('../middlewares/errorHandler');

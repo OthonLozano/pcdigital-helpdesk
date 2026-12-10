@@ -1,5 +1,4 @@
-﻿// Carlos
-// Repositorio de tickets y ordenes preventivas con poblado de relaciones y consultas de reglas de negocio.
+﻿// Repositorio de tickets y ordenes preventivas con poblado de relaciones y consultas de reglas de negocio.
 const Ticket = require('../models/Ticket');
 
 const ESTADOS_ACTIVOS = ['Abierto', 'Asignado', 'En Proceso'];
